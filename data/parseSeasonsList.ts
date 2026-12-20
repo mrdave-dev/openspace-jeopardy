@@ -1,10 +1,11 @@
 import { readFileSync } from 'fs'
 import { load } from 'cheerio'
 import { insertSeason } from './insertSeason'
+import { SEASONS_PATH } from './paths'
 import type { Season } from '../types/Season'
 
 export function parseSeasonsList() {
-  const html = readFileSync('data/seasons/list.html', 'utf-8')
+  const html = readFileSync(`${SEASONS_PATH}/list.html`, 'utf-8')
   const $ = load(html)
   $('table tr').each((_, tr) => {
     const season: Season = {

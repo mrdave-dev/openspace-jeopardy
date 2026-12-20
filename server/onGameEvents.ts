@@ -10,6 +10,7 @@ import { contestantStore } from './contestantStore'
 import { gameStore } from './gameStore'
 import { getAnswer } from './getAnswer'
 import { getCategory } from './getCategory'
+import { EpisodeError, loadEpisode } from './loadEpisode'
 import { sessionStore } from './sessionStore'
 import { spectatorStore } from './spectatorStore'
 
@@ -53,9 +54,23 @@ export function onGameEvents(socket: Socket, io: Server) {
     socket.emit('game', game)
   })
 
-  socket.on('hostNewGame', ({ episodeId, name }) => {
-    console.log('hostNewGame')
-    const newGame = gameStore.new(episodeId, socket.data.userId, name)
+  socket.on('hostNewGame', async ({ episodeId, name }, callback) => {
+    console.log('hostNewGame', { episodeId })
+    let loadedEpisodeId: string
+    try {
+      loadedEpisodeId = await loadEpisode(episodeId)
+    } catch (error) {
+      console.error('Failed to load episode:', error)
+      callback?.({
+        error:
+          error instanceof EpisodeError
+            ? error.message
+            : 'Could not load the episode',
+      })
+      return
+    }
+    callback?.({})
+    const newGame = gameStore.new(loadedEpisodeId, socket.data.userId, name)
     socket.join(newGame.id)
     socket.emit('gameCreated', newGame)
     socket.emit('games', gameStore.getAll())

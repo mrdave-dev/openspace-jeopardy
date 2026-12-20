@@ -10,6 +10,9 @@ Visit http://localhost:3000
 
 ## Clue database
 
+The server downloads an episode the first time someone hosts it, so a full scrape
+is optional. `EPISODES_PATH` moves the downloaded pages.
+
 Clues live in `data/database.sqlite` (gitignored), scraped from j-archive.com.
 Build or update it from the repo root:
 

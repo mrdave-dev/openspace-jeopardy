@@ -12,6 +12,8 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 
 - Host creates a new game in https://jeopardyweb.app/lobby
 - Host selects an episode from j-archive.com
+  + Leave the episode id empty for a random episode
+  + Clues are downloaded when the game is created, which can take up to a minute
   + Episode ids are shown as a game_id query param in j-archive
   + Example: https://j-archive.com/showgame.php?game_id=1234
   + Host screens episode questions for appropriate content

@@ -3,6 +3,7 @@ import type { Clue } from '../types/Clue'
 import { database } from './database'
 import { insertCategories } from './insertCategories'
 import { insertClues } from './insertClues'
+import { EPISODES_PATH } from './paths'
 import { load, type Cheerio, type CheerioAPI } from 'cheerio'
 import type { AnyNode } from 'domhandler'
 import { randomId } from '../server/randomId'
@@ -152,7 +153,7 @@ function parseFinalJeopardy(episodeId: string, $: CheerioAPI) {
 
 // Re-parsing an episode replaces its categories and clues
 export const parseEpisode = database.transaction((episodeId: string) => {
-  const html = readFileSync(`data/episodes/${episodeId}.html`, 'utf-8')
+  const html = readFileSync(`${EPISODES_PATH}/${episodeId}.html`, 'utf-8')
   const $ = load(html)
   database.run('DELETE FROM categories WHERE episodeId = ?', [episodeId])
   database.run('DELETE FROM clues WHERE episodeId = ?', [episodeId])

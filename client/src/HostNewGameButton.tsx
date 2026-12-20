@@ -7,9 +7,16 @@ export function HostNewGameButton() {
   const [clicked, setClicked] = useState(false)
   const [disabled, setDisabled] = useState(false)
 
+  const [error, setError] = useState('')
+
   const hostNewGame = () => {
     setDisabled(true)
-    socket.emit('hostNewGame', { episodeId, name })
+    setError('')
+    socket.emit('hostNewGame', { episodeId, name }, ({ error }) => {
+      if (!error) return // the gameCreated event opens the game
+      setError(error)
+      setDisabled(false)
+    })
   }
 
   return clicked ? (
@@ -24,7 +31,7 @@ export function HostNewGameButton() {
       &nbsp;
       <input
         type="text"
-        placeholder="Episode id (optional)"
+        placeholder="Episode id (or random)"
         disabled={disabled}
         onChange={(e) => setEpisodeId(e.target.value)}
         value={episodeId}
@@ -33,6 +40,8 @@ export function HostNewGameButton() {
       <button disabled={disabled} onClick={hostNewGame}>
         Submit
       </button>
+      {disabled && <p>Loading episode... this can take up to a minute.</p>}
+      {error && <p role="alert">{error}</p>}
     </>
   ) : (
     <button disabled={disabled} onClick={() => setClicked(true)}>

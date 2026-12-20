@@ -16,18 +16,21 @@ import { useApiEndpoints } from './useApiEndpoints'
 import { onLobbyEvents } from './onLobbyEvents'
 import { readFileSync } from 'fs'
 import { useLoginEndpoints } from './useLoginEndpoints'
+import { initEpisodes } from './loadEpisode'
 
 const IS_PROD = !!process.env.PRODUCTION
 const PORT = IS_PROD ? 443 : 3000
 
 const app = express()
 
-const options = {
-  key: readFileSync('../ssl/www_jeopardyweb_app.key'),
-  cert: readFileSync('../ssl/www_jeopardyweb_app.pem'),
-}
 const httpServer = IS_PROD
-  ? createHttpsServer(options, app)
+  ? createHttpsServer(
+      {
+        key: readFileSync('../ssl/www_jeopardyweb_app.key'),
+        cert: readFileSync('../ssl/www_jeopardyweb_app.pem'),
+      },
+      app,
+    )
   : createHttpServer(app)
 
 const io = new Server<
@@ -69,6 +72,8 @@ io.on('connection', (socket) => {
   onLobbyEvents(socket, io)
   onGameEvents(socket, io)
 })
+
+initEpisodes()
 
 httpServer.listen(PORT, () => {
   console.log(`\nHttp Server listening on port ${PORT}`)

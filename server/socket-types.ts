@@ -61,7 +61,10 @@ export interface ClientToServerEvents {
   }) => void
   getGame: (gameId: string) => void
   hello: () => void
-  hostNewGame: (data: { episodeId: string; name: string }) => void
+  hostNewGame: (
+    data: { episodeId: string; name: string },
+    callback: (result: { error?: string }) => void,
+  ) => void
   joinGame: (data: { gameId: string; userRole: UserRole }) => void
   joinLobby: () => void
   leaveLobby: () => void

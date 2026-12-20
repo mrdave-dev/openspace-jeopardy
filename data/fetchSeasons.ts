@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'fs'
 import { database } from './database'
 import { fetchPage } from './fetchPage'
+import { SEASONS_PATH } from './paths'
 
 function countCachedGames(filePath: string) {
   const html = readFileSync(filePath, 'utf-8')
@@ -16,7 +17,7 @@ export async function fetchSeasons() {
     gamesCount: string
   }[]
   for (const { id, gamesCount } of seasons) {
-    const filePath = `data/seasons/${id}.html`
+    const filePath = `${SEASONS_PATH}/${id}.html`
     const expected = parseInt(gamesCount.replace(/[^0-9]/g, ''), 10)
     if (existsSync(filePath) && countCachedGames(filePath) === expected) {
       continue

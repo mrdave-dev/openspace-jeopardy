@@ -12,7 +12,10 @@ export const gameStore = {
     const { hasFinalJeopardy, rounds } = getEpisodeRounds(episodeId)
     const newGame: ServerGame = {
       activeContestantId: null,
-      categories: Array(6).fill({ category: '', step: 'logo' }),
+      categories: Array.from({ length: 6 }, () => ({
+        category: '',
+        step: 'logo',
+      })),
       episodeId,
       finalJeopardy: { answer: '', category: '', step: 'logo' },
       hasFinalJeopardy,
@@ -22,7 +25,8 @@ export const gameStore = {
       previousActiveContestantId: null,
       rounds,
       state: GameState.Lobby,
-      tiles: initialTilesState,
+      // Each game changes its own copy
+      tiles: structuredClone(initialTilesState),
     }
     this.set(newGame)
     return newGame

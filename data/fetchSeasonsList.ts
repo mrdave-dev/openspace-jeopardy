@@ -1,8 +1,9 @@
 import { fetchPage } from './fetchPage'
+import { SEASONS_PATH } from './paths'
 
 export async function fetchSeasonsList() {
   await fetchPage(
     'https://j-archive.com/listseasons.php',
-    'data/seasons/list.html',
+    `${SEASONS_PATH}/list.html`,
   )
 }

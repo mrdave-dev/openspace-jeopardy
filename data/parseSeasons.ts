@@ -3,12 +3,13 @@ import { database } from './database'
 import { extractDate } from './extractDate'
 import { extractEpisodeNumber } from './extractEpisodeNumber'
 import { insertEpisode } from './insertEpisode'
+import { SEASONS_PATH } from './paths'
 import { load } from 'cheerio'
 import { existsSync, readFileSync } from 'fs'
 
 function parseSeason(seasonId: string) {
   console.log(`Parsing season ${seasonId}...`)
-  const filePath = `data/seasons/${seasonId}.html`
+  const filePath = `${SEASONS_PATH}/${seasonId}.html`
   if (!existsSync(filePath)) {
     console.error(`Season ${seasonId} not fetched, skipping.`)
     return
