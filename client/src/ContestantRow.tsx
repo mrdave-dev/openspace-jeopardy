@@ -11,6 +11,8 @@ import { ellipsify } from './styles'
 import { timerAtom } from './timerAtom'
 import { isElementVisible } from './isElementVisible'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
+import { formatScore } from './formatScore'
+import { HostScore } from './HostScore'
 
 const rowStyle: CSSProperties = {}
 
@@ -89,14 +91,24 @@ export function ContestantRow(props: ContestantRowProps) {
     cursor: isHost ? 'pointer' : 'default',
   }
 
-  const score = contestant.score.toLocaleString()
-
   return (
     <div ref={rowRef} style={rowStyle}>
       <div style={contestantStyle}>
-        <div style={scoreStyle}>${score}</div>
+        {isHost ? (
+          <HostScore contestant={contestant} />
+        ) : (
+          <div style={scoreStyle}>{formatScore(contestant.score)}</div>
+        )}
         <div style={highlightStyle} onClick={onClickHighlight}></div>
-        <div style={usernameStyle} title={user.username}>
+        <div
+          onClick={onClickHighlight}
+          style={{ ...usernameStyle, cursor: isHost ? 'pointer' : 'default' }}
+          title={
+            isHost
+              ? `Make ${user.username} the active contestant`
+              : user.username
+          }
+        >
           {user.username}
         </div>
       </div>

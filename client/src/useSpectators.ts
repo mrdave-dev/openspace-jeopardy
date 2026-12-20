@@ -7,5 +7,12 @@ export function useSpectators(gameId: string) {
   const { usersById } = useAtomValue(usersAtom)
   return Object.values(spectatorsById)
     .filter((spectator) => spectator.gameId === gameId)
-    .map((spectator) => usersById[spectator.userId])
+    .map(
+      ({ userId }) =>
+        usersById[userId] ?? {
+          id: userId,
+          isConnected: false,
+          username: 'Spectator',
+        },
+    )
 }

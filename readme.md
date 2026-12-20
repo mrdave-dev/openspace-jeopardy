@@ -19,13 +19,34 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
   + Host screens episode questions for appropriate content
   + Some episodes may be missing questions or require missing visual/audio/video clues
 - Host joins the same game from another device or in another window
-  + Host must login with the same username
-  + If joining from another device or browser, they will be prompted to enter their session id, which can be found in localStorage
-  + Host visits `/games/{game_id}/host` route to see correct responses to all clues
+  + The "Correct responses" link next to the board opens the host page, `/games/{game_id}/host`
+  + The host page shows the correct response to each clue, and has all of the host's controls, so it also works as a remote control on a phone. Don't share it on the video call
+  + On another device or browser, login with the same username. It asks for the session id, which is at the bottom of the host page
 - Host creates a video call and invites contestants
 - Host sends the game url to contestants
   + `/games/{game_id}/lobby`
 - Host waits for all contestants to join video call and game lobby
+
+### Host controls
+
+The panel next to the board (and on the host page) always says what to do next. **Enter** does the suggested step, so most of the game can be hosted with Enter and the judging keys. Every button shows its key, and **?** lists them all:
+
+| Key | Action |
+| --- | --- |
+| Enter | Do the suggested next step |
+| v | Reveal the dollar values |
+| c | Zoom in on the categories |
+| → | Next category |
+| shift + c | Zoom out to the whole board |
+| a | Pick a random contestant to choose a clue |
+| space | Open the buzzers, or start the 5 seconds to answer |
+| y / x | Correct / incorrect response |
+| esc | Close the clue |
+| m | Play the Final Jeopardy music |
+| n / p | Next / previous part of the game (asks first if the round isn't finished) |
+| r | Reload the page |
+
+Click a contestant's name to make them active, and their score to correct it.
 
 ### Game Play
 
@@ -37,7 +58,7 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 - Host reveals the money values on the board by pressing the "v" key (reVeal)
 - Host reveals the categories one-by-one
   + press the "c" key will zoom in on the first category
-  + click on each category to reveal it and read aloud
+  + press Enter (or click on the category) to reveal it and read aloud
   + press the right arrow key to advance to the next category
   + after revealing last category, press the "shift + c" key to zoom out
 - Host randomly selects a contestant to go first by pressing the "a" key (Activate)
@@ -67,7 +88,7 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 ### Daily Double
 
 - When a contestant chooses a clue that is a daily double
-  + contestant must wager none, some or all of their current score
+  + contestant can wager up to their current score, or up to the highest value on the board if that's more
   + as soon as contestant submits their wager, clue is automatically revealed
   + host reads the clue aloud and starts the contestant timer
   + active contestant must respond within 5 seconds
@@ -93,12 +114,12 @@ Board values come from the episode itself (they vary by era and show), so a roun
 - When all clues have been revealed in the last board round, host advances to the final jeopardy round (if the episode has one)
 - Host reveals the final jeopardy category by clicking on the tile
 - Host reveals the final jeopardy clue by clicking on the tile
-- Host reads the clue aloud, and then starts the 30 second music clip
+- Host reads the clue aloud, and then starts the 30 second music clip ("m")
 - Contestants must enter their response and wager in the input fields
 - Contestants must wager none, some or all of their current score
-- Once the 30 second music clip finishes, host cycles final jeopardy state back to logo
+- Once the 30 second music clip finishes, the responses are collected automatically
 - Contestants that submitted a response and wager are shown with a green block next to their name
-- Host starts with the lowest scoring contestant and reveals their response and wager by clicking on the green block
+- Host starts with the lowest scoring contestant and reveals their response and wager by pressing Enter (or clicking on the green block)
 - If their response is correct, host awards the wagered points
 - If their response is incorrect, host detracts the wagered points
 - Host continues revealing responses and wagers for each contestant and awarding or detracting points

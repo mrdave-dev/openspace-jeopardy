@@ -1,5 +1,5 @@
 import { jotaiStore } from './jotaiStore'
-import { timerAtom } from './timerAtom'
+import { isTimerExpiredAtom, timerAtom } from './timerAtom'
 import timerMp3 from './assets/timer-end.mp3'
 
 const timerAudio = new Audio(timerMp3)
@@ -12,6 +12,7 @@ export function clearTimer() {
     interval = null
   }
   jotaiStore.set(timerAtom, 0)
+  jotaiStore.set(isTimerExpiredAtom, false)
 }
 
 export function restartTimer() {
@@ -21,19 +22,18 @@ export function restartTimer() {
 
 export function toggleTimer() {
   if (interval) {
-    clearInterval(interval)
-    interval = null
-    jotaiStore.set(timerAtom, 0)
+    clearTimer()
     return
   }
+  jotaiStore.set(isTimerExpiredAtom, false)
   jotaiStore.set(timerAtom, 5)
   interval = setInterval(() => {
-    const timerValue = jotaiStore.get(timerAtom)
-    const nextValue = timerValue - 1
+    const nextValue = jotaiStore.get(timerAtom) - 1
     if (nextValue === 0) {
       timerAudio.play()
       if (interval) clearInterval(interval)
       interval = null
+      jotaiStore.set(isTimerExpiredAtom, true)
     }
     jotaiStore.set(timerAtom, nextValue)
   }, 1000)

@@ -4,7 +4,7 @@ import { getGameStates } from './getGameStates'
 
 export function getNextGameState(
   gameState: GameState,
-  game: ClientGame,
+  game: Pick<ClientGame, 'hasFinalJeopardy' | 'rounds'>,
 ): GameState {
   const gameStates = getGameStates(game)
   const index = gameStates.indexOf(gameState)

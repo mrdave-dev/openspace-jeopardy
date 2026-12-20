@@ -2,24 +2,15 @@ import { FinalJeopardy } from './FinalJeopardy'
 import { Jeopardy } from './Jeopardy'
 import { useGameState } from './useGameState'
 import { useHostKeyBindings } from './useHostKeyBindings'
-import { useEffect } from 'react'
-import { socket } from './socket'
-import { useAtomValue } from 'jotai'
-import { gameAtom } from './gameAtom'
+import { useJoinGame } from './useJoinGame'
 import { useUserRole } from './useUserRole'
 import { Video } from './Video'
 import { GameLobby } from './GameLobby'
 
 export function Game() {
   useHostKeyBindings()
+  useJoinGame(useUserRole())
   const { gameState } = useGameState()
-  const game = useAtomValue(gameAtom)
-  const userRole = useUserRole()
-
-  useEffect(() => {
-    if (userRole === null) return
-    socket.emit('joinGame', { gameId: game.id, userRole })
-  }, [userRole])
 
   return {
     lobby: <GameLobby />,

@@ -1,8 +1,8 @@
 ### Todo
 
-- [ ] Fix daily double bug when contestant has negative score
+- [x] Fix daily double bug when contestant has negative score
 - [x] Delay enabling buzzer until after clue has been read
-- [ ] Add category and clue text to host view
+- [x] Add category and clue text to host view
 - [ ] Media clues
 - [ ] Scrub questions for (parens content)
 - [x] Handle triple jeopardy rounds
@@ -10,7 +10,7 @@
 - [x] Fix final jeopardy font size
 - [x] Add custom favicon
 - [x] Style buzzer button
-- [ ] Ability for host to edit scores
+- [x] Ability for host to edit scores
 - [x] Fix disabled final jeopardy response inputs
 - [x] Implement automatic activation of previous active contestant in case of incorrect response
 - [x] Pull final jeopardy clues from database
@@ -24,7 +24,7 @@
   - [ ] for sessions
 - [x] Implement host route for displaying correct responses in a separate window
 - [ ] Prevent negative scores (easy mode)
-- [ ] Add host controls ui for mobile hosts (not just keyboard shortcuts)
+- [x] Add host controls ui for mobile hosts (not just keyboard shortcuts)
   + prev/next game state
   + toggle timer
   + reveal money tiles
@@ -102,7 +102,7 @@
 ### Bugs
 
 - [x] final jeopardy empty wager that is auto-submitted causes an error
-- [ ] double login
+- [x] double login
   + user logged in on mobile
   + user wagered on daily double
   + host assigned points for correct answer

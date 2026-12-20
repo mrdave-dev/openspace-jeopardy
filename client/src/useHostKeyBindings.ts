@@ -1,76 +1,64 @@
-import { GameState } from './GameState'
-import { isBoardGameState } from './getRoundForGameState'
-import { activateRandomContestant } from './activateRandomContestant'
-import { categoryZoomAtom } from './categoryZoomAtom'
-import { clamp } from './clamp'
-import { gameAtom } from './gameAtom'
-import { getRandomContestantId } from './getRandomContestantId'
-import { panCategories } from './panCategories'
-import { revealTiles } from './revealTiles'
-import { socket } from './socket'
-import { toggleTimer } from './timerActions'
-import { useAtom, useAtomValue } from 'jotai'
-import { useCallback, useEffect } from 'react'
-import { useCycleGameState } from './useCycleGameState'
-import { useGameState } from './useGameState'
+import { useSetAtom } from 'jotai'
+import { useEffect } from 'react'
+import { getHostActionForKey, HOST_ACTIONS } from './hostActions'
+import { getHostStep } from './getHostStep'
+import { hostContextAtom } from './hostContextAtom'
+import { isHostKeysVisibleAtom } from './isHostKeysVisibleAtom'
+import { jotaiStore } from './jotaiStore'
+import { runHostAction } from './runHostAction'
 import { useIsHost } from './useIsHost'
-import { zoomInCategories, zoomOutCategories } from './zoomCategories'
 
-const SPACE_KEY_CODE = 32
+const isInside = (target: EventTarget | null, selector: string) =>
+  target instanceof Element && Boolean(target.closest(selector))
 
 export function useHostKeyBindings() {
-  const { gameState } = useGameState()
-  const cycleGameState = useCycleGameState()
-  const game = useAtomValue(gameAtom)
   const isHost = useIsHost()
-  const [zoomColumn, setZoomColumn] = useAtom(categoryZoomAtom)
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      event.preventDefault()
-      console.log(event.key, event.keyCode)
-      if (event.key === 'r') {
-        window.location.reload()
-      } else if (event.key === 'n') {
-        cycleGameState('next')
-      } else if (event.key === 'p') {
-        cycleGameState('previous')
-      } else if (
-        event.keyCode === SPACE_KEY_CODE &&
-        isBoardGameState(gameState)
-      ) {
-        toggleTimer()
-        socket.emit('toggleTimer', { gameId: game.id })
-      } else if (event.key === 'v' && isBoardGameState(gameState)) {
-        revealTiles()
-        socket.emit('revealTiles', { gameId: game.id })
-      } else if (event.key === 'a' && gameState === GameState.Jeopardy) {
-        const randomContestantId = getRandomContestantId()
-        activateRandomContestant(randomContestantId)
-        socket.emit('activateRandomContestant', {
-          contestantId: randomContestantId,
-          gameId: game.id,
-        })
-      } else if (event.key === 'c') {
-        zoomInCategories()
-        socket.emit('zoomCategories', { direction: 'in', gameId: game.id })
-        setZoomColumn(0)
-      } else if (event.key === 'C') {
-        zoomOutCategories()
-        socket.emit('zoomCategories', { direction: 'out', gameId: game.id })
-        setZoomColumn(-1)
-      } else if (event.key === 'ArrowRight') {
-        panCategories()
-        socket.emit('panCategories', { gameId: game.id })
-        setZoomColumn(clamp(zoomColumn + 1, 0, 5))
-      }
-    },
-    [game, gameState, zoomColumn],
-  )
+  const setIsHostKeysVisible = useSetAtom(isHostKeysVisibleAtom)
 
   useEffect(() => {
     if (!isHost) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Leave typing, and the browser's own shortcuts (e.g. Ctrl+R), alone
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (isInside(event.target, 'input, textarea, select')) return
+      // A button focused with Tab is pressed with these
+      if (
+        ['Enter', ' '].includes(event.key) &&
+        isInside(event.target, 'button, a, summary, audio, video')
+      ) {
+        return
+      }
+
+      if (event.key === '?') {
+        event.preventDefault()
+        setIsHostKeysVisible((isVisible) => !isVisible)
+        return
+      }
+      if (event.key === 'Escape' && jotaiStore.get(isHostKeysVisibleAtom)) {
+        event.preventDefault()
+        setIsHostKeysVisible(false)
+        return
+      }
+      if (jotaiStore.get(isHostKeysVisibleAtom)) return
+      if (event.key === 'r' && !event.repeat) {
+        window.location.reload()
+        return
+      }
+
+      const context = jotaiStore.get(hostContextAtom)
+      const action =
+        event.key === 'Enter'
+          ? getHostStep(context).action
+          : getHostActionForKey(event)
+      if (!action) return
+      event.preventDefault()
+      // Holding a key down doesn't race through the game
+      if (event.repeat || !HOST_ACTIONS[action].isAvailable(context)) return
+      runHostAction(action)
+    }
+
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown, isHost])
+  }, [isHost])
 }

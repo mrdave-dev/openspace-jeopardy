@@ -22,4 +22,8 @@ export function onLobbyEvents(socket: Socket, io: Server) {
 
     io.to('lobby').emit('games', gameStore.getAll())
   })
+
+  socket.on('leaveLobby', () => {
+    socket.leave('lobby')
+  })
 }

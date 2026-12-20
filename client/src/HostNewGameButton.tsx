@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type FormEventHandler, useState } from 'react'
 import { socket } from './socket'
 
 export function HostNewGameButton() {
@@ -9,7 +9,8 @@ export function HostNewGameButton() {
 
   const [error, setError] = useState('')
 
-  const hostNewGame = () => {
+  const hostNewGame: FormEventHandler = (event) => {
+    event.preventDefault()
     setDisabled(true)
     setError('')
     socket.emit('hostNewGame', { episodeId, name }, ({ error }) => {
@@ -20,7 +21,7 @@ export function HostNewGameButton() {
   }
 
   return clicked ? (
-    <>
+    <form onSubmit={hostNewGame}>
       <input
         type="text"
         placeholder="Game name"
@@ -37,12 +38,12 @@ export function HostNewGameButton() {
         value={episodeId}
       />
       &nbsp;
-      <button disabled={disabled} onClick={hostNewGame}>
+      <button disabled={disabled} type="submit">
         Submit
       </button>
       {disabled && <p>Loading episode... this can take up to a minute.</p>}
       {error && <p role="alert">{error}</p>}
-    </>
+    </form>
   ) : (
     <button disabled={disabled} onClick={() => setClicked(true)}>
       Host new

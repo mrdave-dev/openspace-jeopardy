@@ -15,3 +15,12 @@ export const GAME_STATE_PATHS = {
   [GameState.TripleJeopardy]: 'tripleJeopardy',
   [GameState.FinalJeopardy]: 'finalJeopardy',
 }
+
+export const GAME_STATE_NAMES = {
+  [GameState.Lobby]: 'Lobby',
+  [GameState.Video]: 'Intro video',
+  [GameState.Jeopardy]: 'Jeopardy',
+  [GameState.DoubleJeopardy]: 'Double Jeopardy',
+  [GameState.TripleJeopardy]: 'Triple Jeopardy',
+  [GameState.FinalJeopardy]: 'Final Jeopardy',
+}

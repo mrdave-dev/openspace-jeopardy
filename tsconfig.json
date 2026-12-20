@@ -25,5 +25,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "exclude": ["node_modules"],
-  "include": ["client/src", "data", "server", "types"]
+  "include": ["client/src", "data", "server", "tests", "types"]
 }

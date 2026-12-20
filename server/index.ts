@@ -19,7 +19,7 @@ import { useLoginEndpoints } from './useLoginEndpoints'
 import { initEpisodes } from './loadEpisode'
 
 const IS_PROD = !!process.env.PRODUCTION
-const PORT = IS_PROD ? 443 : 3000
+const PORT = Number(process.env.PORT) || (IS_PROD ? 443 : 3000)
 
 const app = express()
 

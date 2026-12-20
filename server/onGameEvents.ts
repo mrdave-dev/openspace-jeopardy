@@ -2,6 +2,7 @@ import type { TileState } from '../client/src/TileState'
 import type { UserState } from '../client/src/UserState'
 import { initialTileState } from '../client/src/tilesAtoms'
 import { initialCategoryState } from '../client/src/categoriesAtoms'
+import { GameState } from '../client/src/GameState'
 import { getRoundForGameState } from '../client/src/getRoundForGameState'
 import { FINAL_JEOPARDY_ROUND } from '../client/src/Round'
 import type { Server } from './Server'
@@ -14,6 +15,11 @@ import { EpisodeError, loadEpisode } from './loadEpisode'
 import { sessionStore } from './sessionStore'
 import { spectatorStore } from './spectatorStore'
 
+/*
+ * Events that the host's client has already applied are sent with socket.to,
+ * which skips that client, but not the host's other windows. The others are
+ * sent to everyone with io.to.
+ */
 export function onGameEvents(socket: Socket, io: Server) {
   socket.on('activateRandomContestant', ({ contestantId, gameId }) => {
     console.log('activateRandomContestant', { contestantId, gameId })
@@ -24,7 +30,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     } else {
       console.error(`Game not found for gameId: ${gameId}`)
     }
-    io.to(gameId).emit('activateRandomContestant', { contestantId })
+    socket.to(gameId).emit('activateRandomContestant', { contestantId })
   })
 
   socket.on('clearTimer', ({ gameId }) => {
@@ -41,6 +47,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     }
     if (game.activeContestantId) return
     game.activeContestantId = contestantId
+    io.to(gameId).emit('clearTimer')
     io.to(gameId).emit('setActiveContestant', { contestantId })
   })
 
@@ -70,10 +77,14 @@ export function onGameEvents(socket: Socket, io: Server) {
       return
     }
     callback?.({})
-    const newGame = gameStore.new(loadedEpisodeId, socket.data.userId, name)
+    const newGame = gameStore.new(
+      loadedEpisodeId,
+      socket.data.userId,
+      String(name ?? '').trim() || `${socket.data.username}'s game`,
+    )
     socket.join(newGame.id)
     socket.emit('gameCreated', newGame)
-    socket.emit('games', gameStore.getAll())
+    io.to('lobby').emit('games', gameStore.getAll())
   })
 
   socket.on('joinGame', ({ gameId, userRole }) => {
@@ -90,6 +101,11 @@ export function onGameEvents(socket: Socket, io: Server) {
       id: session.userId,
       isConnected: true,
       username: session.username,
+    }
+
+    if (userRole === 'host') {
+      sendOpenCorrectResponse(socket, gameId)
+      return
     }
 
     if (userRole === 'contestant') {
@@ -144,7 +160,7 @@ export function onGameEvents(socket: Socket, io: Server) {
 
   socket.on('restartTimer', ({ gameId }) => {
     console.log('restartTimer', { gameId })
-    io.to(gameId).emit('restartTimer')
+    socket.to(gameId).emit('restartTimer')
   })
 
   socket.on('setCategoryState', ({ column, gameId, state: { step } }) => {
@@ -155,6 +171,7 @@ export function onGameEvents(socket: Socket, io: Server) {
       return
     }
     const state = game.categories[column]
+    if (!state) return
     state.step = step
     if (step === 'category') {
       state.category = getCategory({
@@ -178,7 +195,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     } else {
       console.error(`Game not found for gameId: ${gameId}`)
     }
-    io.to(gameId).emit('revealTiles')
+    socket.to(gameId).emit('revealTiles')
   })
 
   socket.on('setActiveContestant', ({ contestantId, gameId }) => {
@@ -234,6 +251,7 @@ export function onGameEvents(socket: Socket, io: Server) {
       console.error(`Contestant not found for contestantId: ${contestantId}`)
       return
     }
+    if (!Number.isFinite(score)) return
     contestant.score = score
     io.to(gameId).emit('setContestantScore', { contestantId, score })
   })
@@ -323,8 +341,8 @@ export function onGameEvents(socket: Socket, io: Server) {
     } else {
       console.error(`Game not found for gameId: ${gameId}`)
     }
-    callback()
-    io.to(gameId).emit('setGameState', { gameId, gameState })
+    callback?.()
+    socket.to(gameId).emit('setGameState', { gameId, gameState })
   })
 
   socket.on('setPreviousActiveContestant', ({ contestantId, gameId }) => {
@@ -345,14 +363,15 @@ export function onGameEvents(socket: Socket, io: Server) {
       return
     }
 
+    const oldState = game.tiles[column]?.[row]
+    if (!oldState) return
+
     const answer = getAnswer({
       column: column + 1,
       episodeId: game.episodeId,
       row: row + 1,
       round: getRoundForGameState(game.state) ?? 0,
     })
-
-    const oldState = game.tiles[column][row]
 
     const nextStep = (
       {
@@ -403,16 +422,56 @@ export function onGameEvents(socket: Socket, io: Server) {
 
   socket.on('toggleTimer', ({ gameId }) => {
     console.log('toggleTimer', { gameId })
-    io.to(gameId).emit('toggleTimer')
+    socket.to(gameId).emit('toggleTimer')
   })
 
   socket.on('zoomCategories', ({ direction, gameId }) => {
     console.log('zoomCategories', { direction, gameId })
-    io.to(gameId).emit('zoomCategories', { direction })
+    socket.to(gameId).emit('zoomCategories', { direction })
   })
 
   socket.on('panCategories', ({ gameId }) => {
     console.log('panCategories', { gameId })
-    io.to(gameId).emit('panCategories')
+    socket.to(gameId).emit('panCategories')
   })
+}
+
+/* For a host who opens or reloads a window while there's a clue open */
+function sendOpenCorrectResponse(socket: Socket, gameId: string) {
+  const game = gameStore.getById(gameId)
+  if (!game || game.hostUserId !== socket.data.userId) return
+
+  if (game.state === GameState.FinalJeopardy) {
+    if (!game.finalJeopardy.answer) return
+    const answer = getAnswer({
+      column: 1,
+      episodeId: game.episodeId,
+      row: 1,
+      round: FINAL_JEOPARDY_ROUND,
+    })
+    if (answer) {
+      socket.emit('setCorrectResponse', {
+        correctResponse: answer.correctResponse,
+      })
+    }
+    return
+  }
+
+  for (const [column, tiles] of game.tiles.entries()) {
+    for (const [row, { step }] of tiles.entries()) {
+      if (step !== 'answer' && step !== 'dailyDouble') continue
+      const answer = getAnswer({
+        column: column + 1,
+        episodeId: game.episodeId,
+        row: row + 1,
+        round: getRoundForGameState(game.state) ?? 0,
+      })
+      if (answer) {
+        socket.emit('setCorrectResponse', {
+          correctResponse: answer.correctResponse,
+        })
+      }
+      return
+    }
+  }
 }

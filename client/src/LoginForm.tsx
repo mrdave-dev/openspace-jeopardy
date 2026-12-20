@@ -13,6 +13,8 @@ export function LoginForm() {
 
   const [isExistingUser, setIsExistingUser] = useState(false)
 
+  const [error, setError] = useState('')
+
   const [username, setUsername] = useState('')
   const onChangeUsername: React.ChangeEventHandler<HTMLInputElement> = (
     event,
@@ -33,17 +35,21 @@ export function LoginForm() {
     event,
   ) => {
     event.preventDefault()
+    setError('')
     try {
-      const response = await fetch(`/login?username=${username}`, {
-        method: 'POST',
-      })
+      const response = await fetch(
+        `/login?username=${encodeURIComponent(username)}`,
+        {
+          method: 'POST',
+        },
+      )
       if (!response.ok) {
         const { error } = await response.json()
         if (error === 'Username already exists') {
           setIsExistingUser(true)
           return
         }
-        console.error(error)
+        setError(error)
         return
       }
       setSocketAtom((prev) => ({ ...prev, username: username }))
@@ -51,6 +57,7 @@ export function LoginForm() {
       socket.connect()
     } catch (error) {
       console.error(error)
+      setError('Could not reach the server')
     }
   }
 
@@ -58,16 +65,17 @@ export function LoginForm() {
     event,
   ) => {
     event.preventDefault()
+    setError('')
     try {
       const response = await fetch(
-        `/login?username=${username}&sessionId=${sessionId}`,
+        `/login?username=${encodeURIComponent(username)}&sessionId=${encodeURIComponent(sessionId)}`,
         {
           method: 'POST',
         },
       )
       if (!response.ok) {
         const { error } = await response.json()
-        console.error(error)
+        setError(error)
         return
       }
       localStorage.setItem('sessionId', sessionId)
@@ -76,6 +84,7 @@ export function LoginForm() {
       socket.connect()
     } catch (error) {
       console.error(error)
+      setError('Could not reach the server')
     }
   }
 
@@ -95,7 +104,8 @@ export function LoginForm() {
 
   const sessionIdInput = (
     <>
-      <h3>Welcome back, {username}!</h3>
+      <h3>{username} is already logged in</h3>
+      <p>If that’s you, enter your session id. If not, pick another name.</p>
       <div>
         <label>SessionId: &nbsp; </label>
       </div>
@@ -103,6 +113,9 @@ export function LoginForm() {
         <input onChange={onChangeSessionId} type="text" value={sessionId} />
         <button disabled={!isSessionIdValid} onClick={submitSessionId}>
           Login
+        </button>
+        <button onClick={() => setIsExistingUser(false)} type="button">
+          Use another name
         </button>
       </div>
     </>
@@ -115,6 +128,7 @@ export function LoginForm() {
       <form>
         <h1>Jeopardy!</h1>
         {input}
+        {error && <p role="alert">{error}</p>}
       </form>
     </main>
   )

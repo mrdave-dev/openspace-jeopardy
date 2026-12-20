@@ -15,6 +15,8 @@ import { GameState } from './GameState'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 import { ServerToClientEvents } from '../../server/socket-types'
 import { Contestant } from '../../server/Contestant'
+import { clamp } from './clamp'
+import { getMaxWager } from './getMaxWager'
 import { getActiveCategory } from './getActiveCategory'
 
 const containerStyle: CSSProperties = {
@@ -27,7 +29,7 @@ const containerStyle: CSSProperties = {
 const wagerContainerStyle: CSSProperties = {
   display: 'grid',
   gap: 6,
-  gridTemplateColumns: '1fr 1fr',
+  gridTemplateColumns: '2fr 1fr',
 }
 
 type ContestantWagerFormProps = {
@@ -40,6 +42,8 @@ export function ContestantWagerForm({ contestant }: ContestantWagerFormProps) {
   const game = useAtomValue(gameAtom)
   const { gameState } = useGameState()
   const setFinalJeopardyState = useSetAtom(finalJeopardyAtom)
+
+  const maxWager = getMaxWager({ game, gameState, score: contestant.score })
 
   const [question, setQuestion] = useState(contestant.question || '')
   const [wager, setWager] = useState(contestant.wager)
@@ -57,7 +61,8 @@ export function ContestantWagerForm({ contestant }: ContestantWagerFormProps) {
 
   const submit = () => {
     setIsSubmitted(true)
-    const submitWager = wager < 0 || !wager ? 0 : wager
+    // The form doesn't check it when the time is up
+    const submitWager = clamp(Math.floor(wager) || 0, 0, maxWager)
 
     setContestant({ id: contestant.id, wager: submitWager })
     socket.emit('setContestantWager', {
@@ -130,10 +135,10 @@ export function ContestantWagerForm({ contestant }: ContestantWagerFormProps) {
         {questionInput}
         <div style={wagerContainerStyle}>
           <input
-            max={contestant.score}
+            max={maxWager}
             min={0}
             onChange={onChangeWager}
-            placeholder="Wager"
+            placeholder={`Wager (up to $${maxWager.toLocaleString()})`}
             required
             style={{ width: 'calc(100% - 8px)' }}
             type="number"

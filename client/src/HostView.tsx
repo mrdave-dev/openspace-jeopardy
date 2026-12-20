@@ -1,55 +1,88 @@
-import { CSSProperties, useEffect, useState } from 'react'
-import { absoluteFill, gridCenter } from './styles'
-import { socket } from './socket'
-import { useParams } from 'react-router-dom'
-import { ServerToClientEvents } from '../../server/socket-types'
-import { useActiveClue } from './useActiveClue'
+import { useAtomValue } from 'jotai'
+import type { CSSProperties } from 'react'
+import { Contestants } from './Contestants'
+import { correctResponseAtom } from './correctResponseAtom'
+import { finalJeopardyAtom } from './finalJeopardyAtom'
+import { gameAtom } from './gameAtom'
+import { GAME_STATE_NAMES, GameState } from './GameState'
 import { getActiveCategory } from './getActiveCategory'
+import { getOpenClue } from './hostActions'
+import { HostBoard } from './HostBoard'
+import { hostContextAtom } from './hostContextAtom'
+import { HostControls } from './HostControls'
+import { HostKeysList } from './HostKeys'
+import { HostLoginHelp } from './HostLoginHelp'
+import { ReconnectingBanner } from './ReconnectingBanner'
+import { Timer } from './Timer'
+import { useHostKeyBindings } from './useHostKeyBindings'
+import { useJoinGame } from './useJoinGame'
 
-const mainStyle: CSSProperties = {
-  ...absoluteFill,
-  ...gridCenter,
-  gap: '1rem',
-  padding: '1rem',
-  textAlign: 'center',
+const responseStyle: CSSProperties = {
+  color: 'rgb(254, 199, 95)',
+  fontSize: '2rem',
+  fontWeight: 'bold',
 }
 
+const labelStyle: CSSProperties = { fontSize: 16, opacity: 0.8 }
+
+/*
+ * The host's own page: the correct responses, what to do next and every
+ * control. Works next to the game's page, or from a phone.
+ */
 export function HostView() {
-  const { gameId } = useParams()
-  const activeClue = useActiveClue()
-  const [correctResponse, setCorrectResponse] = useState<string | null>(null)
+  useJoinGame('host')
+  useHostKeyBindings()
+  const context = useAtomValue(hostContextAtom)
+  const game = useAtomValue(gameAtom)
 
-  const setCorrectResponseHandler: ServerToClientEvents['setCorrectResponse'] =
-    ({ correctResponse }) => {
-      console.log(correctResponse)
-      setCorrectResponse(correctResponse)
-    }
-
-  useEffect(() => {
-    if (gameId) {
-      socket.emit('joinGame', { gameId, userRole: 'host' })
-    }
-    socket.on('setCorrectResponse', setCorrectResponseHandler)
-    return () => {
-      socket.off('setCorrectResponse', setCorrectResponseHandler)
-    }
-  }, [])
-
-  const category = getActiveCategory()
-  const clue = activeClue?.answer
-
-  const content = correctResponse ? (
-    <>
-      <h3>Category:</h3>
-      <p>{category}</p>
-      <h3>Clue:</h3>
-      <p>{clue}</p>
-      <h3>Correct response:</h3>
-      <p>{correctResponse}</p>
-    </>
-  ) : (
-    <h3>Awaiting clue...</h3>
+  return (
+    <main className="host-view">
+      <ReconnectingBanner />
+      <header>
+        <h2>{game.name}</h2>
+        <span>{GAME_STATE_NAMES[context.gameState]}</span>
+      </header>
+      <section className="host-view-main">
+        <HostClue />
+        <Timer isActive />
+        <HostControls isHostPage />
+      </section>
+      <section className="host-view-side">
+        <HostBoard />
+        <Contestants />
+        {/* A phone has no keys */}
+        <details open={window.matchMedia('(min-width: 900px)').matches}>
+          <summary>Keys</summary>
+          <HostKeysList />
+        </details>
+        <HostLoginHelp />
+      </section>
+    </main>
   )
+}
 
-  return <main style={mainStyle}>{content}</main>
+function HostClue() {
+  const context = useAtomValue(hostContextAtom)
+  const finalJeopardy = useAtomValue(finalJeopardyAtom)
+  const correctResponse = useAtomValue(correctResponseAtom)
+
+  const clue =
+    context.gameState === GameState.FinalJeopardy
+      ? finalJeopardy.answer
+      : getOpenClue(context)?.answer
+
+  if (clue === undefined || (clue === '' && !getOpenClue(context))) {
+    return <p style={labelStyle}>The correct response shows up here.</p>
+  }
+
+  return (
+    <div className="host-clue">
+      <p style={labelStyle}>{getActiveCategory()}</p>
+      <p>{clue}</p>
+      <p style={labelStyle}>Correct response</p>
+      <p data-testid="correct-response" style={responseStyle}>
+        {correctResponse}
+      </p>
+    </div>
+  )
 }

@@ -85,3 +85,193 @@ button.incorrect:hover {
 button.incorrect:active {
   background-color: hsl(0 0% 30%);
 }
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: hsl(210 100% 75%);
+}
+
+kbd {
+  background-color: hsl(0 0% 100% / 0.15);
+  border: 1px solid hsl(0 0% 100% / 0.4);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+/* Host controls */
+
+.host-action {
+  align-items: center;
+  background-color: hsl(0 0% 22%);
+  border: 1px solid hsl(0 0% 45%);
+  border-radius: 8px;
+  color: white;
+  display: inline-flex;
+  font-size: 16px;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 4px 10px;
+  text-align: left;
+}
+.host-action:hover:enabled {
+  background-color: hsl(0 0% 30%);
+}
+.host-action:disabled {
+  opacity: 0.4;
+}
+.host-action .keys {
+  display: inline-flex;
+  gap: 4px;
+}
+.host-action.next-step {
+  background-color: rgb(254, 199, 95);
+  border-color: rgb(254, 199, 95);
+  color: black;
+  font-size: 20px;
+  font-weight: bold;
+  min-height: 52px;
+}
+.host-action.next-step:hover:enabled {
+  background-color: rgb(255, 215, 135);
+}
+.host-action.next-step kbd {
+  background-color: hsl(0 0% 0% / 0.1);
+  border-color: hsl(0 0% 0% / 0.5);
+}
+.host-action.correct,
+.host-action.incorrect {
+  font-weight: bold;
+  min-height: 52px;
+}
+.host-action.correct {
+  background-color: hsl(120 100% 25%);
+}
+.host-action.correct:hover:enabled {
+  background-color: hsl(120 100% 20%);
+}
+.host-action.incorrect {
+  background-color: hsl(0 100% 40%);
+}
+.host-action.incorrect:hover:enabled {
+  background-color: hsl(0 100% 35%);
+}
+
+dialog {
+  background-color: hsl(0 0% 12%);
+  border: 1px solid hsl(0 0% 45%);
+  border-radius: 12px;
+  color: white;
+  padding: 0;
+}
+dialog::backdrop {
+  background-color: hsl(0 0% 0% / 0.7);
+}
+.dialog-content {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.host-keys {
+  display: grid;
+  font-size: 16px;
+  gap: 6px;
+  margin: 0;
+}
+.host-keys > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 84px 1fr;
+}
+.host-keys dd {
+  margin: 0;
+}
+.host-keys .unavailable {
+  opacity: 0.5;
+}
+
+/* The host's own page */
+
+.host-view {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 16px;
+}
+.host-view > header {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+}
+.host-view-main,
+.host-view-side {
+  align-content: start;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.host-view summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.host-view code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@media (min-width: 900px) {
+  .host-view {
+    grid-template-columns: 1fr 1fr;
+  }
+  .host-view > header,
+  .host-view > [role='alert'] {
+    grid-column: 1 / -1;
+  }
+}
+
+.host-clue {
+  background-color: rgb(0, 30, 155);
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.host-board {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.host-board > div {
+  display: grid;
+  gap: 4px;
+  grid-template-rows: 32px repeat(5, 40px);
+}
+.host-board p {
+  font-size: 11px;
+  overflow: hidden;
+  text-align: center;
+}
+.host-board button {
+  background-color: rgb(0, 30, 155);
+  border: none;
+  border-radius: 4px;
+  color: rgb(254, 199, 95);
+  font-size: 14px;
+  font-weight: bold;
+  padding: 0;
+}
+.host-board button:disabled {
+  opacity: 0.4;
+}

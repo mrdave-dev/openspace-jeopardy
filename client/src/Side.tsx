@@ -14,6 +14,7 @@ import { isBoardGameState } from './getRoundForGameState'
 import { Timer } from './Timer'
 import { activeContestantAtom } from './activeContestantAtom'
 import { ellipsify } from './styles'
+import { ReconnectingBanner } from './ReconnectingBanner'
 import { useIsContestant } from './useIsContestant'
 
 const sideStyle: CSSProperties = {
@@ -70,6 +71,7 @@ export function Side() {
         <h2 style={gameNameStyle} title={game.name}>
           {game.name}
         </h2>
+        <ReconnectingBanner />
         <div style={hostStyle}>
           <p style={hostNameStyle}>Host: {host?.username}</p>
           <Timer isActive={!activeContestantId} />

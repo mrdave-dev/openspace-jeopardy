@@ -19,7 +19,8 @@ function revealRandomTile(atoms: PrimitiveAtom<TileState>[]) {
   if (atom) {
     jotaiStore.set(atom, (prev) => ({
       ...prev,
-      step: 'money',
+      // Unless it was opened, or the round changed, in the meantime
+      step: prev.step === 'logo' ? 'money' : prev.step,
     }))
   }
   if (atoms.length) {

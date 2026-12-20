@@ -3,16 +3,20 @@ import { SocketClient } from './SocketClient'
 import { ServerGame } from '../../server/ServerGame'
 import { gameAtom } from './gameAtom'
 import { gamesAtom } from './gamesAtom'
+import { enterGameState } from './gameStateActions'
 import { getGamePath } from './getGamePath'
+import { correctResponseAtom } from './correctResponseAtom'
+import { stopFinalJeopardyMusic } from './finalJeopardyMusic'
 import { navigate } from './navigate'
 import { contestantsAtom } from './contestantsAtom'
 import { usersAtom } from './usersAtom'
 import { spectatorsAtom } from './spectatorsAtom'
 import { revealTiles } from './revealTiles'
-import { resetTiles } from './resetTiles'
-import { zoomInCategories, zoomOutCategories } from './zoomCategories'
-import { panCategories } from './panCategories'
-import { getIsHost } from './getIsHost'
+import {
+  panCategories,
+  zoomInCategories,
+  zoomOutCategories,
+} from './zoomCategories'
 import { setCategoryState } from './setCategoryState'
 import { tilesAtoms } from './tilesAtoms'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
@@ -57,7 +61,6 @@ export function onSocketGameEvents(socket: SocketClient) {
 
   socket.on('restartTimer', () => {
     console.log('restartTimer')
-    if (getIsHost()) return
     restartTimer()
   })
 
@@ -68,7 +71,6 @@ export function onSocketGameEvents(socket: SocketClient) {
 
   socket.on('revealTiles', () => {
     console.log('revealTiles')
-    if (getIsHost()) return
     revealTiles()
   })
 
@@ -92,8 +94,13 @@ export function onSocketGameEvents(socket: SocketClient) {
     setContestant({ id: contestantId, wager })
   })
 
+  socket.on('setCorrectResponse', ({ correctResponse }) => {
+    jotaiStore.set(correctResponseAtom, correctResponse)
+  })
+
   socket.on('setFinalJeopardyState', ({ state }) => {
     console.log('setFinalJeopardyState', state)
+    if (state.step !== 'answer') stopFinalJeopardyMusic()
     const isContestant = getIsContestant()
     // Host will cycle the finalJeopardyState when 30 second audio ends.
     // Contestants will have their local form state submitted at this
@@ -105,31 +112,28 @@ export function onSocketGameEvents(socket: SocketClient) {
 
   socket.on('setGameState', ({ gameId, gameState }) => {
     console.log('setGameState', gameState)
-    if (getIsHost()) return
-    resetTiles()
-    navigate.to(getGamePath(gameId, gameState))
+    enterGameState(gameId, gameState)
   })
 
   socket.on('setTileState', ({ column, row, state }) => {
     console.log('setTileState', { column, row, state })
+    // The timer of the previous clue doesn't count for this one
+    if (state.step === 'answer') clearTimer()
     jotaiStore.set(tilesAtoms[column][row], state)
   })
 
   socket.on('toggleTimer', () => {
     console.log('toggleTimer')
-    if (getIsHost()) return
     toggleTimer()
   })
 
   socket.on('zoomCategories', ({ direction }) => {
     console.log('zoomCategories', direction)
-    if (getIsHost()) return
     direction === 'in' ? zoomInCategories() : zoomOutCategories()
   })
 
   socket.on('panCategories', () => {
     console.log('panCategories')
-    if (getIsHost()) return
     panCategories()
   })
 

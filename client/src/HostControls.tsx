@@ -1,67 +1,76 @@
-import { CSSProperties } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import type { CSSProperties } from 'react'
+import { gameAtom } from './gameAtom'
 import { GameState } from './GameState'
-import { HostCategoriesButton } from './HostCategoriesButton'
-import { HostCorrectButtons } from './HostCorrectButtons'
-import { HostCycleGameStateButton } from './HostCycleGameStateButton'
-import { HostRevealMoneyTilesButton } from './HostRevealMoneyTilesButton'
-import { useActiveContestant } from './useActiveContestant'
-import { useGameState } from './useGameState'
-import { useIsAnyClueVisible } from './useIsAnyClueVisible'
+import { getHostPath } from './getGamePath'
+import { getHostStep } from './getHostStep'
+import { HOST_ACTIONS } from './hostActions'
+import { hostContextAtom } from './hostContextAtom'
+import { HostActionButton, keepFocus } from './HostActionButton'
+import { HostInviteButton } from './HostInviteButton'
+import { HostKeys } from './HostKeys'
+import { HostStepPanel } from './HostStepPanel'
+import { isHostKeysVisibleAtom } from './isHostKeysVisibleAtom'
 
-export function HostControls() {
-  const activeContestant = useActiveContestant()
-  const isAnyClueVisible = useIsAnyClueVisible()
-  const { gameState } = useGameState()
+const controlsStyle: CSSProperties = {
+  borderTop: '1px solid white',
+  display: 'grid',
+  gap: 12,
+  overflowY: 'auto',
+  padding: 12,
+}
 
-  const question =
-    activeContestant && activeContestant.contestant.question ? (
-      <p>{activeContestant.contestant.question}</p>
-    ) : null
+const rowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 8,
+  justifyContent: 'space-between',
+}
 
-  const wager =
-    activeContestant && activeContestant.contestant.wager >= 0 ? (
-      <p>Wager: ${activeContestant.contestant.wager.toLocaleString()}</p>
-    ) : null
+interface HostControlsProps {
+  // The host page has no use for a link to itself
+  isHostPage?: boolean
+}
 
-  const controlsStyle: CSSProperties = {
-    alignItems: 'center',
-    borderTop: '1px solid white',
-    display: 'grid',
-    gap: 8,
-    gridTemplateColumns: 'auto 1fr auto',
-    padding: 16,
-  }
-
-  const centerStyle: CSSProperties = {
-    display: 'grid',
-    gap: wager ? 8 : 0,
-    gridTemplateRows: 'auto auto auto',
-    justifyContent: 'center',
-    placeItems: 'center',
-    textAlign: 'center',
-  }
-
-  const isCorrectIncorrectButtonsVisible =
-    (isAnyClueVisible && activeContestant) ||
-    (gameState === GameState.FinalJeopardy &&
-      activeContestant &&
-      activeContestant.contestant.wager >= 0)
-
-  // Ⅲ	3R	2162	8546	ROMAN NUMERAL THREE
-  // ⅲ	3r	2172	8562	SMALL ROMAN NUMERAL THREE
-  // ≡	=3	2261	8801	IDENTICAL TO
+export function HostControls({ isHostPage = false }: HostControlsProps) {
+  const game = useAtomValue(gameAtom)
+  const context = useAtomValue(hostContextAtom)
+  const setIsHostKeysVisible = useSetAtom(isHostKeysVisibleAtom)
 
   return (
-    <footer style={controlsStyle}>
-      <HostCycleGameStateButton direction="previous" />
-      <div style={centerStyle}>
-        <HostRevealMoneyTilesButton />
-        {question}
-        {wager}
-        {isCorrectIncorrectButtonsVisible && <HostCorrectButtons />}
-        <HostCategoriesButton />
+    <footer
+      style={{ ...controlsStyle, maxHeight: isHostPage ? undefined : '60vh' }}
+    >
+      <HostStepPanel />
+      {context.gameState === GameState.Lobby && <HostInviteButton />}
+      <div className="host-controls-row" style={rowStyle}>
+        {HOST_ACTIONS.previous.isAvailable(context) && (
+          <HostActionButton action="previous" />
+        )}
+        {HOST_ACTIONS.next.isAvailable(context) &&
+          getHostStep(context).action !== 'next' && (
+            <HostActionButton action="next" />
+          )}
       </div>
-      <HostCycleGameStateButton direction="next" />
+      <div className="host-controls-row" style={rowStyle}>
+        <button
+          className="host-action"
+          onClick={() => setIsHostKeysVisible(true)}
+          onMouseDown={keepFocus}
+          type="button"
+        >
+          <span>All keys</span>
+          <span className="keys">
+            <kbd>?</kbd>
+          </span>
+        </button>
+        {!isHostPage && (
+          <a href={getHostPath(game.id)} rel="noreferrer" target="_blank">
+            Correct responses ↗
+          </a>
+        )}
+      </div>
+      <HostKeys />
     </footer>
   )
 }

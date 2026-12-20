@@ -1,16 +1,19 @@
-import { zoomToFitChild } from './zoomToFitChild'
+import { categoryZoomAtom } from './categoryZoomAtom'
+import { clamp } from './clamp'
+import { jotaiStore } from './jotaiStore'
 
+/*
+ * The Board follows categoryZoomAtom. Can be called by host or contestant
+ * so we can not include the socket emission
+ */
 export function zoomInCategories() {
-  const parent = document.querySelector('#Board')
-  const child = document.querySelector('.category.tile:first-of-type')
-  if (parent instanceof HTMLElement && child instanceof HTMLElement) {
-    zoomToFitChild(parent, child)
-  }
+  jotaiStore.set(categoryZoomAtom, 0)
 }
 
 export function zoomOutCategories() {
-  const parent = document.querySelector('#Board')
-  if (parent instanceof HTMLElement) {
-    parent.style.transform = ''
-  }
+  jotaiStore.set(categoryZoomAtom, -1)
+}
+
+export function panCategories() {
+  jotaiStore.set(categoryZoomAtom, (column) => clamp(column + 1, 0, 5))
 }

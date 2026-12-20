@@ -9,6 +9,10 @@ export function useContestants(gameId: string) {
     .filter((contestant) => contestant.gameId === gameId)
     .map((contestant) => ({
       contestant,
-      user: usersById[contestant.userId],
+      user: usersById[contestant.userId] ?? {
+        id: contestant.userId,
+        isConnected: false,
+        username: 'Contestant',
+      },
     }))
 }

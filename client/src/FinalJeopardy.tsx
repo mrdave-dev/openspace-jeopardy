@@ -1,55 +1,26 @@
-import { CSSProperties, useEffect, useRef, useState } from 'react'
+import { CSSProperties, useState } from 'react'
 import finalJeopardySrc from './assets/final-jeopardy.jpg'
 import { BLUE_BACKGROUND } from './colors'
-import finalJeopardyTheme from './assets/final-jeopardy-theme.mp3'
 import { GameLayout } from './GameLayout'
 import { Side } from './Side'
 import { typography } from './styles'
 import { useIsHost } from './useIsHost'
-import { socket } from './socket'
-import { useAtom, useAtomValue } from 'jotai'
-import { gameAtom } from './gameAtom'
+import { useAtomValue } from 'jotai'
+import { runHostAction } from './runHostAction'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 
 export function FinalJeopardy() {
   const isHost = useIsHost()
-  const game = useAtomValue(gameAtom)
-  const [state, setState] = useAtom(finalJeopardyAtom)
+  const state = useAtomValue(finalJeopardyAtom)
 
-  const audioRef = useRef<HTMLAudioElement>(null)
   const [containerElement, setContainerElement] =
     useState<HTMLDivElement | null>(null)
 
-  const cycle = () => {
-    if (!isHost) return
-    const nextStep = (
-      {
-        logo: 'category',
-        category: 'answer',
-        answer: 'logo',
-      } as const
-    )[state.step]
-    setState((prev) => ({
-      ...prev,
-      step: nextStep,
-    }))
-    socket.emit('setFinalJeopardyState', {
-      gameId: game.id,
-      state: {
-        ...state,
-        step: nextStep,
-      },
-    })
+  const advance = () => {
+    // Once the responses are in, a click would start over
+    if (!isHost || (state.step === 'logo' && state.answer)) return
+    runHostAction('advanceFinal')
   }
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (audio) {
-      audio.addEventListener('ended', () => {
-        cycle()
-      })
-    }
-  }, [])
 
   const containerStyle: CSSProperties = {
     display: 'grid',
@@ -80,20 +51,7 @@ export function FinalJeopardy() {
 
   const category = <div style={style}>{state.category}</div>
 
-  const audioStyle: CSSProperties = {
-    bottom: '1rem',
-    height: '42px',
-    position: 'absolute',
-  }
-
-  const answer = (
-    <div style={style}>
-      {state.answer}
-      <audio id="theme" controls={isHost} ref={audioRef} style={audioStyle}>
-        <source src={finalJeopardyTheme} type="audio/mpeg" />
-      </audio>
-    </div>
-  )
+  const answer = <div style={style}>{state.answer}</div>
 
   const node = {
     logo,
@@ -102,7 +60,7 @@ export function FinalJeopardy() {
   }[state.step]
 
   const left = (
-    <div onClick={cycle} ref={setContainerElement} style={containerStyle}>
+    <div onClick={advance} ref={setContainerElement} style={containerStyle}>
       {node}
     </div>
   )

@@ -3,6 +3,8 @@ import { sessionStore } from './sessionStore'
 
 export function onConnection(socket: Socket) {
   console.log('onConnection', { data: socket.data, socketId: socket.id })
+  // All of a user's windows, to tell when the last one is closed
+  socket.join(socket.data.userId)
   // Persist session
   const session = sessionStore.set({
     isConnected: true,

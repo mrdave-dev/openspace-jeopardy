@@ -2,6 +2,7 @@ import { LoaderFunction, redirect } from 'react-router-dom'
 import { GetGameResponse } from '../../server/GetGameResponse'
 import { jotaiStore } from './jotaiStore'
 import { gameAtom } from './gameAtom'
+import { gameStateAtom } from './gameStateAtom'
 import { contestantsAtom } from './contestantsAtom'
 import { Contestant } from '../../server/Contestant'
 import { usersAtom } from './usersAtom'
@@ -40,6 +41,7 @@ export const gameLoader: LoaderFunction = async ({ params }) => {
     rounds: json.game.rounds,
   }
   jotaiStore.set(gameAtom, clientGame)
+  jotaiStore.set(gameStateAtom, json.game.state)
 
   jotaiStore.set(activeContestantAtom, json.game.activeContestantId)
   jotaiStore.set(

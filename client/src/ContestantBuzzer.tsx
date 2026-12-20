@@ -7,8 +7,6 @@ import { clearTimer } from './timerActions'
 import { useContestantControlsSignal } from './useContestantControlsSignal'
 import { useContestant } from './useContestant'
 
-const SPACE_KEY_CODE = 32
-
 const buzzerContainerStyle: CSSProperties = {
   borderTop: '1px solid white',
   display: 'grid',
@@ -24,6 +22,7 @@ export function ContestantBuzzer() {
   const [disabled, setDisabled] = useState(false)
 
   const buzzer = useCallback(() => {
+    if (color === 'white') return // already their turn
     if (color !== LIGHT_GREEN) {
       // Penalize with 500ms lockout
       setDisabled(true)
@@ -33,7 +32,6 @@ export function ContestantBuzzer() {
     if (!contestant) return
     const contestantId = contestant.contestant.id
     clearTimer()
-    socket.emit('clearTimer', { gameId: game.id })
     socket.emit('contestantBuzzer', { contestantId, gameId: game.id })
   }, [color, contestant, game])
 
@@ -43,8 +41,9 @@ export function ContestantBuzzer() {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
+      if (event.key !== ' ' || event.ctrlKey || event.metaKey) return
       event.preventDefault()
-      if (event.keyCode === SPACE_KEY_CODE) buzzer()
+      if (!event.repeat) buzzer()
     },
     [buzzer],
   )
@@ -54,12 +53,25 @@ export function ContestantBuzzer() {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
+  const label = disabled
+    ? 'Too early!'
+    : color === 'white'
+      ? 'Your turn'
+      : color === LIGHT_GREEN
+        ? 'Buzz!'
+        : 'Wait…'
+
   const buttonStyle: CSSProperties = {
     backgroundColor: disabled ? 'red' : color,
-    borderRadius: 25,
+    borderRadius: 16,
+    color: disabled ? 'white' : 'black',
     cursor: 'pointer',
-    height: 50,
-    width: 50,
+    fontSize: 24,
+    fontWeight: 'bold',
+    height: 80,
+    // Don't zoom in on a double tap
+    touchAction: 'manipulation',
+    width: '100%',
   }
 
   return (
@@ -70,7 +82,10 @@ export function ContestantBuzzer() {
         onPointerDown={onPointerDown}
         style={buttonStyle}
         title="<spacebar>"
-      />
+        type="button"
+      >
+        {label}
+      </button>
     </div>
   )
 }

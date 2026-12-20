@@ -1,32 +1,52 @@
-import { CSSProperties, ReactNode, useEffect, useState } from 'react'
+import { CSSProperties, ReactNode, useLayoutEffect, useState } from 'react'
 import { Column } from './Column'
 import { Round } from './Round'
 import { getFitDimensions } from './getFitDimensions'
 import { boardAspect } from './constants'
-import { useAtom } from 'jotai'
-import { boardSizeAtom } from './boardSizeAtom'
+import { useAtom, useAtomValue } from 'jotai'
+import { type BoardSize, boardSizeAtom } from './boardSizeAtom'
+import { categoryZoomAtom } from './categoryZoomAtom'
+import { getCategoryZoomTransform } from './getCategoryZoomTransform'
 
 interface BoardProps {
   round: Round
 }
 
+const containerStyle: CSSProperties = {
+  display: 'grid',
+  height: '100%',
+  minHeight: 0,
+  minWidth: 0,
+  placeContent: 'center',
+  width: '100%',
+}
+
 export function Board({ round }: BoardProps) {
   const [boardSize, setBoardSize] = useAtom(boardSizeAtom)
-  const [boardElement, setBoardElement] = useState<HTMLElement | null>(null)
+  const zoomColumn = useAtomValue(categoryZoomAtom)
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+  const [containerSize, setContainerSize] = useState<BoardSize>({
+    height: 0,
+    width: 0,
+  })
 
-  useEffect(() => {
-    if (!boardElement) return
-    const rect = boardElement.getBoundingClientRect()
-    setBoardSize(
-      getFitDimensions({
-        aspectRatio: boardAspect,
-        height: rect.height,
-        width: rect.width,
-      }),
-    )
-  }, [boardElement])
-
-  const { height, width } = boardSize
+  // Fit the board in its container, also after the window is resized
+  useLayoutEffect(() => {
+    if (!container) return
+    const measure = () => {
+      const size = {
+        height: container.clientHeight,
+        width: container.clientWidth,
+      }
+      if (!size.height || !size.width) return
+      setContainerSize(size)
+      setBoardSize(getFitDimensions({ aspectRatio: boardAspect, ...size }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [container])
 
   const boardStyle: CSSProperties = {
     alignItems: 'stretch',
@@ -34,10 +54,16 @@ export function Board({ round }: BoardProps) {
     boxSizing: 'border-box',
     display: 'grid',
     gridTemplateColumns: 'repeat(6, 1fr)',
-    height: height || '100%',
+    height: boardSize.height,
     justifyContent: 'stretch',
+    transform: getCategoryZoomTransform({
+      board: boardSize,
+      column: zoomColumn,
+      container: containerSize,
+    }),
+    transformOrigin: '0 0',
     transition: 'transform 1s',
-    width: width || '100%',
+    width: boardSize.width,
   }
 
   const columnNodes: ReactNode[] = []
@@ -46,8 +72,10 @@ export function Board({ round }: BoardProps) {
   }
 
   return (
-    <div className="board" id="Board" ref={setBoardElement} style={boardStyle}>
-      {columnNodes}
+    <div ref={setContainer} style={containerStyle}>
+      <div className="board" id="Board" style={boardStyle}>
+        {columnNodes}
+      </div>
     </div>
   )
 }

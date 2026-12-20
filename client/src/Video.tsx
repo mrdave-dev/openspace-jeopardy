@@ -1,15 +1,15 @@
-import { useEffect, useRef } from 'react'
 import intro from './assets/intro.mp4'
 import { useAtomValue } from 'jotai'
 import { GameState } from './GameState'
 import { gameAtom } from './gameAtom'
+import { changeGameState } from './gameStateActions'
 import { getNextGameState } from './getNextGameState'
-import { useGameState } from './useGameState'
 import { HostControls } from './HostControls'
+import { useIsHost } from './useIsHost'
 
 const fullscreenStyle: React.CSSProperties = {
   display: 'grid',
-  gridTemplateRows: '1fr auto',
+  gridTemplateRows: 'minmax(0, 1fr) auto',
   height: '100%',
   inset: 0,
   position: 'absolute',
@@ -22,25 +22,20 @@ const videoStyle: React.CSSProperties = {
 }
 
 export function Video() {
-  const { setGameState } = useGameState()
   const game = useAtomValue(gameAtom)
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const isHost = useIsHost()
 
-  useEffect(() => {
-    const video = videoRef.current
-    if (video) {
-      video.addEventListener('ended', () => {
-        setGameState(getNextGameState(GameState.Video, game))
-      })
-    }
-  }, [])
+  // Only the host's video moves the game on, not whoever's is done first
+  const onEnded = () => {
+    if (isHost) changeGameState(getNextGameState(GameState.Video, game))
+  }
 
   return (
     <div style={fullscreenStyle}>
-      <video autoPlay ref={videoRef} controls style={videoStyle}>
+      <video autoPlay controls onEnded={onEnded} style={videoStyle}>
         <source src={intro} type="video/mp4" />
       </video>
-      <HostControls />
+      {isHost && <HostControls />}
     </div>
   )
 }
