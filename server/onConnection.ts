@@ -1,41 +1,32 @@
 import type { Socket } from './Socket'
+import { getBrowserId } from './browserId'
 import { sessionStore } from './sessionStore'
 
 export function onConnection(socket: Socket) {
-  console.log('onConnection', { data: socket.data, socketId: socket.id })
+  const { sessionId, userId, username } = socket.data
+  const session = sessionStore.get(sessionId)
+  if (!session) {
+    socket.disconnect()
+    return
+  }
   // All of a user's windows, to tell when the last one is closed
-  socket.join(socket.data.userId)
-  // Persist session
-  const session = sessionStore.set({
-    isConnected: true,
-    sessionId: socket.data.sessionId,
-    socketIds: [socket.id],
-    userId: socket.data.userId,
-    username: socket.data.username,
-  })
+  socket.join(userId)
+  sessionStore.connect(session, getBrowserId(socket.request))
 
   // Emit session details
-  socket.emit('session', {
-    sessionId: session.sessionId,
-    socketIds: session.socketIds,
-    userId: session.userId,
-    username: session.username,
-  })
+  socket.emit('session', { sessionId, userId, username })
 
   socket.broadcast.emit('userConnected', {
     isConnected: true,
-    id: session.userId,
-    username: session.username,
+    id: userId,
+    username,
   })
 
-  socket.on('disconnect', async () => {
-    console.log(`${socket.data.username} disconnected`)
-    const matchingSockets = await socket.in(socket.data.userId).allSockets()
-    const isDisconnected = matchingSockets.size === 0
-    if (!isDisconnected) return
-    socket.broadcast.emit('userDisconnected', socket.data.userId)
-    const session = sessionStore.get(socket.data.sessionId)
-    if (!session) return
-    session.isConnected = false
+  socket.on('disconnect', () => {
+    console.log(`${username} disconnected`)
+    // The socket has left its rooms by now
+    if (socket.nsp.adapter.rooms.has(userId)) return
+    sessionStore.disconnect(session)
+    socket.broadcast.emit('userDisconnected', userId)
   })
 }

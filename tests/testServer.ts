@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { io, type Socket } from 'socket.io-client'
+import { randomId } from '../server/randomId'
 import type { GetGameResponse } from '../server/GetGameResponse'
 import type {
   ClientToServerEvents,
@@ -44,20 +45,49 @@ export async function startTestServer(port: number) {
   }
 
   const sockets: TestSocket[] = []
+  // What a browser would send with its requests
+  const cookies = new Map<string, string>()
+  const getHeaders = (userId?: string): Record<string, string> => ({
+    cookie: cookies.get(userId ?? '') ?? '',
+  })
 
   return {
     async connect(auth: { username?: string; sessionId?: string }) {
-      const socket: TestSocket = io(url, { auth, forceNew: true })
+      const cookie = `jeopardy_browser=${randomId()}`
+      const socket: TestSocket = io(url, {
+        auth,
+        extraHeaders: { cookie },
+        forceNew: true,
+      })
       sockets.push(socket)
       const session = await next<SocketData>(socket, 'session')
+      cookies.set(session.userId, cookie)
       return { session, socket }
     },
-    async getGame(gameId: string): Promise<GetGameResponse> {
-      return (await fetch(`${url}/api/games/${gameId}`)).json()
+    /* Why a connection is refused */
+    connectError(auth: Record<string, unknown>) {
+      const socket: TestSocket = io(url, { auth, forceNew: true })
+      sockets.push(socket)
+      return new Promise<string>((resolve, reject) => {
+        socket.on('connect_error', ({ message }) => resolve(message))
+        socket.on('connect', () => reject(new Error('It was accepted')))
+      })
     },
+    /* As a user, or as someone who isn't logged in */
+    async getGame(gameId: string, userId?: string): Promise<GetGameResponse> {
+      const headers = getHeaders(userId)
+      return (await fetch(`${url}/api/games/${gameId}`, { headers })).json()
+    },
+    fetch: (path: string, init?: RequestInit) => fetch(`${url}${path}`, init),
     isRunning: () => server.exitCode === null,
-    join: (gameId: string, userId: string, role = 'contestant') =>
+    join: (
+      gameId: string,
+      userId: string,
+      role = 'contestant',
+      senderId?: string,
+    ) =>
       fetch(`${url}/api/games/${gameId}/join?role=${role}&userId=${userId}`, {
+        headers: getHeaders(senderId ?? userId),
         method: 'POST',
       }),
     async stop() {

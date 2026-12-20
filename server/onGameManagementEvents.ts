@@ -1,27 +1,25 @@
 import { contestantStore } from './contestantStore'
+import { deleteGame } from './deleteGame'
 import { emitGames } from './gameSummaries'
 import { gameStore } from './gameStore'
 import { isGameHost } from './isGameHost'
 import { EpisodeError, loadEpisode } from './loadEpisode'
 import type { Server } from './Server'
+import { safeOn } from './safeOn'
 import type { Socket } from './Socket'
-import { spectatorStore } from './spectatorStore'
 
 /* Only for the host: ending a game, or playing another one with the same players */
 export function onGameManagementEvents(socket: Socket, io: Server) {
-  socket.on('closeGame', (data) => {
+  const on = safeOn(socket)
+
+  on('closeGame', (data) => {
     const game = gameStore.getById(data?.gameId)
     if (!game || !isGameHost(socket, game)) return
     console.log('closeGame', game.id)
-    gameStore.delete(game.id)
-    contestantStore.deleteByGameId(game.id)
-    spectatorStore.deleteByGameId(game.id)
-    io.to(game.id).emit('gameClosed', { gameId: game.id })
-    io.in(game.id).socketsLeave(game.id)
-    emitGames(io)
+    deleteGame(io, game.id)
   })
 
-  socket.on('restartGame', async (data, callback) => {
+  on('restartGame', async (data, callback) => {
     const respond = typeof callback === 'function' ? callback : () => {}
     const game = gameStore.getById(data?.gameId)
     if (!game || !isGameHost(socket, game)) {

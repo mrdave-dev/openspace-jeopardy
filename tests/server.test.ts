@@ -130,6 +130,10 @@ test('only the first to buzz in is active', async () => {
   const { contestants } = await server.getGame(gameId)
   const lateId = contestants.find((c) => c.id !== contestantId)?.id ?? ''
 
+  await setGameState(GameState.Jeopardy)
+  host.emit('revealTiles', { gameId })
+  await cycleTile(2, 0)
+  await settle(host) // opening a clue sends setActiveContestant too
   const active = next<{ contestantId: string }>(host, 'setActiveContestant')
   contestant.emit('contestantBuzzer', { contestantId, gameId })
   expect((await active).contestantId).toBe(contestantId)
@@ -143,6 +147,7 @@ test('only the first to buzz in is active', async () => {
 test('a Daily Double is wagered on before it opens', async () => {
   await setGameState(GameState.Jeopardy)
   host.emit('revealTiles', { gameId })
+  host.emit('setActiveContestant', { contestantId, gameId })
   expect((await cycleTile(0, 1)).step).toBe('dailyDouble')
   const wager = next<{ wager: number }>(hostPage, 'setContestantWager')
   contestant.emit('setContestantWager', { contestantId, gameId, wager: 300 })

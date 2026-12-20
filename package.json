@@ -8,7 +8,7 @@
     "prod": "./prod.sh",
     "scrape": "bun data/scrape.ts",
     "server": "cd server && bun index.ts",
-    "test": "bun test tests"
+    "test": "bun test tests --parallel=4"
   },
   "dependencies": {
     "cheerio": "^1.0.0-rc.12",

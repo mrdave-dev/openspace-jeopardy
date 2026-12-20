@@ -6,8 +6,12 @@ import { socket } from './socket'
 
 export function LobbyRoute() {
   useEffect(() => {
-    socket.emit('joinLobby')
+    const join = () => socket.emit('joinLobby')
+    join()
+    // A reconnected socket is a new one to the server
+    socket.on('connect', join)
     return () => {
+      socket.off('connect', join)
       socket.emit('leaveLobby')
     }
   }, [])

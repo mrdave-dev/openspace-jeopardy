@@ -1,15 +1,15 @@
 import type { Server } from './Server'
 import type { Socket } from './Socket'
-import { gameStore } from './gameStore'
 import { emitGames } from './gameSummaries'
+import { leaveGames } from './rooms'
+import { safeOn } from './safeOn'
 
 export function onLobbyEvents(socket: Socket, io: Server) {
-  socket.on('joinLobby', () => {
+  const on = safeOn(socket)
+
+  on('joinLobby', () => {
     console.log('joinLobby')
-    // Otherwise a game that they left would still take them along
-    for (const room of socket.rooms) {
-      if (gameStore.getById(room)) socket.leave(room)
-    }
+    leaveGames(socket)
     socket.join('lobby')
 
     io.in('lobby')
@@ -28,7 +28,7 @@ export function onLobbyEvents(socket: Socket, io: Server) {
     emitGames(io)
   })
 
-  socket.on('leaveLobby', () => {
+  on('leaveLobby', () => {
     socket.leave('lobby')
   })
 }

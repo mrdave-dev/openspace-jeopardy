@@ -6,7 +6,7 @@ import type { EpisodesResponse } from '../types/EpisodeSummary'
 import type { GameSummary } from '../types/GameSummary'
 import { next, record, startTestServer, type TestSocket } from './testServer'
 
-const PORT = 3998
+const PORT = 3997
 let server: Awaited<ReturnType<typeof startTestServer>>
 let count = 0
 
@@ -146,6 +146,30 @@ test('another game with the same players starts from zero', async () => {
   expect(game.state).toBe(GameState.Lobby)
   expect(game.activeContestantId).toBeNull()
   expect(game.tiles[0][0].step).toBe('logo')
+})
+
+test('a host can only have so many games', async () => {
+  const { host } = await setUp()
+  const start = () =>
+    new Promise<{ error?: string }>((resolve) =>
+      host.emit('hostNewGame', { episodeId: '1', name: '' }, resolve),
+    )
+  for (let games = 1; games < 5; games++) expect(await start()).toEqual({})
+  expect((await start()).error).toContain('5 games')
+})
+
+test('a double click does not close the clue it opened', async () => {
+  const { gameId, host } = await setUp()
+  host.emit('setGameState', { gameId, gameState: GameState.Jeopardy }, () => {})
+  host.emit('revealTiles', { gameId })
+  const click = { column: 2, gameId, row: 0, step: 'money' } as const
+  host.emit('cycleTileState', click)
+  host.emit('cycleTileState', click)
+  const game = next(host, 'game')
+  host.emit('getGame', gameId)
+  await game
+  const { tiles } = (await server.getGame(gameId)).game
+  expect(tiles[2][0].step).toBe('answer')
 })
 
 test('a bad episode leaves the game as it was', async () => {

@@ -36,6 +36,7 @@ export function HostBoard() {
                     column,
                     gameId: game.id,
                     row,
+                    step,
                   })
                 }
                 type="button"

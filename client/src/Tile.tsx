@@ -51,6 +51,7 @@ export function Tile({ column, round, row }: TileProps) {
       column,
       gameId: game.id,
       row,
+      step: tileState.step,
     })
   }
 

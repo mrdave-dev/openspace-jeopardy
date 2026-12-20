@@ -12,6 +12,7 @@ export function closeActiveClue() {
           column: columnIndex,
           gameId: jotaiStore.get(gameAtom).id,
           row: rowIndex,
+          step: 'answer',
         })
         return
       }

@@ -24,7 +24,7 @@ export function getAnswer({ column, episodeId, round, row }: GetAnswerArgs) {
     $episodeId: episodeId,
     $round: round,
     $row: row,
-  }) as { correctResponse: string; isDailyDouble: boolean; text: string }
+  }) as { correctResponse: string; isDailyDouble: number; text: string } | null
 
   if (!clue) {
     console.error(
@@ -36,6 +36,6 @@ export function getAnswer({ column, episodeId, round, row }: GetAnswerArgs) {
   return {
     answer: clue.text,
     correctResponse: clue.correctResponse,
-    isDailyDouble: clue.isDailyDouble,
+    isDailyDouble: Boolean(clue.isDailyDouble),
   }
 }

@@ -1,4 +1,4 @@
-import express from 'express'
+import express, { type ErrorRequestHandler } from 'express'
 import { createServer as createHttpServer } from 'http'
 import { createServer as createHttpsServer } from 'https'
 import { Server } from 'socket.io'
@@ -18,6 +18,9 @@ import { useApiEndpoints } from './useApiEndpoints'
 import { onLobbyEvents } from './onLobbyEvents'
 import { readFileSync } from 'fs'
 import { useLoginEndpoints } from './useLoginEndpoints'
+import { deleteAbandonedGames } from './deleteAbandonedGames'
+import { deleteExpiredSessions } from './deleteExpiredSessions'
+import { setBrowserCookie } from './browserId'
 import { initEpisodes } from './loadEpisode'
 
 const IS_PROD = !!process.env.PRODUCTION
@@ -45,7 +48,11 @@ const io = new Server<
     origin: 'http://localhost:5173',
     methods: ['GET', 'POST'],
   },
+  // The longest event is a Final Jeopardy response. The default is 1 MB
+  maxHttpBufferSize: 100_000,
 })
+
+io.engine.on('initial_headers', setBrowserCookie)
 
 app.get('/', (_, res) => {
   res.redirect('/lobby')
@@ -67,6 +74,13 @@ app.get('*', (_, res) => {
   res.sendFile(CLIENT_INDEX_HTML)
 })
 
+// Without this, Express sends the stack trace
+app.use(((error, _req, res, next) => {
+  if (res.headersSent) return next(error)
+  console.error(`Request failed: ${error}`)
+  res.status(error.status || 500).json({ error: 'Something went wrong' })
+}) as ErrorRequestHandler)
+
 useSessionMiddleware(io)
 
 io.on('connection', (socket) => {
@@ -78,6 +92,14 @@ io.on('connection', (socket) => {
 })
 
 initEpisodes()
+
+setInterval(
+  () => {
+    deleteAbandonedGames(io)
+    deleteExpiredSessions()
+  },
+  60 * 60 * 1000,
+)
 
 httpServer.listen(PORT, () => {
   console.log(`\nHttp Server listening on port ${PORT}`)

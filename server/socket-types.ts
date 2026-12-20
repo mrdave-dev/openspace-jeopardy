@@ -62,6 +62,8 @@ export interface ClientToServerEvents {
     column: number
     gameId: string
     row: number
+    // The step that the sender saw, to ignore an event that's too late
+    step?: TileState['step']
   }) => void
   getGame: (gameId: string) => void
   hello: () => void
@@ -135,7 +137,6 @@ export interface InterServerEvents {
 
 export interface SocketData {
   sessionId: string
-  socketIds: string[]
   userId: string
   username: string
 }

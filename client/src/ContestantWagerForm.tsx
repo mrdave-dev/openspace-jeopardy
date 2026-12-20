@@ -87,6 +87,7 @@ export function ContestantWagerForm({ contestant }: ContestantWagerFormProps) {
         column: location.column,
         gameId: game.id,
         row: location.row,
+        step: 'dailyDouble',
       })
     }
   }
