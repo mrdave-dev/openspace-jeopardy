@@ -1,12 +1,16 @@
 import type { Express } from 'express'
+import { getValidUsername } from './getValidUsername'
 import { sessionStore } from './sessionStore'
 
 export function useLoginEndpoints(app: Express) {
   app.post('/login', (req, res) => {
-    console.log('login', req.query.username, req.query.sessionId)
-    const username = req.query.username
-    if (!username || typeof username !== 'string') {
+    if (!req.query.username) {
       res.status(400).json({ error: 'Username is required' })
+      return
+    }
+    const username = getValidUsername(req.query.username)
+    if (!username) {
+      res.status(400).json({ error: 'Username is empty or too long' })
       return
     }
     const sessionId = req.query.sessionId
@@ -17,7 +21,7 @@ export function useLoginEndpoints(app: Express) {
       res.status(403).json({ error: 'Username already exists' })
       return
     }
-    if (maybeSession && sessionId && maybeSession.sessionId !== sessionId) {
+    if (sessionId && maybeSession?.sessionId !== sessionId) {
       res.status(403).json({ error: 'Invalid sessionId' })
       return
     }

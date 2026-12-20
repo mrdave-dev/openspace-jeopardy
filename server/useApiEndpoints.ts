@@ -7,6 +7,9 @@ import { spectatorStore } from './spectatorStore'
 import type { Server } from './Server'
 import type { GetGameResponse } from './GetGameResponse'
 import type { Session } from './Session'
+import { emitContestantJoined } from './emitContestantJoined'
+import { getPublicContestant, getPublicGame } from './getPublicGame'
+import { getRequestUserId } from './browserId'
 
 export function useApiEndpoints(app: Express, io: Server) {
   app.get('/api/games/:gameId', (req, res) => {
@@ -33,9 +36,15 @@ export function useApiEndpoints(app: Express, io: Server) {
         return user
       })
 
+    const userId = getRequestUserId(req)
+    const isHost = userId === game.hostUserId
     const getGameResponse: GetGameResponse = {
-      contestants,
-      game,
+      contestants: contestants.map((contestant) =>
+        isHost || contestant.userId === userId
+          ? contestant
+          : getPublicContestant(contestant),
+      ),
+      game: isHost ? game : getPublicGame(game),
       spectators,
       users,
     }
@@ -50,13 +59,18 @@ export function useApiEndpoints(app: Express, io: Server) {
       return
     }
     const role = req.query.role
-    if (!role || typeof role !== 'string') {
-      res.status(400).json({ error: 'role is required' })
+    if (role !== 'contestant' && role !== 'spectator') {
+      res.status(400).json({ error: 'role must be contestant or spectator' })
       return
     }
     const userId = req.query.userId
     if (!userId || typeof userId !== 'string') {
       res.status(400).json({ error: 'userId is required' })
+      return
+    }
+    // User ids are public, so this has to come from the user's own browser
+    if (getRequestUserId(req) !== userId) {
+      res.status(403).json({ error: 'You can only join as yourself' })
       return
     }
 
@@ -78,21 +92,18 @@ export function useApiEndpoints(app: Express, io: Server) {
           .getByGameId(gameId)
           .find((existing) => existing.userId === userId) ??
         contestantStore.new(gameId, userId)
-      io.to(gameId).emit('contestantJoined', { contestant, user })
+      emitContestantJoined(io, contestant, user)
       res.status(200).send()
       return
     }
 
-    if (role === 'spectator') {
-      // Joining twice (e.g. from a second window) keeps the same spectator
-      const spectator =
-        spectatorStore
-          .getByGameId(gameId)
-          .find((existing) => existing.userId === userId) ??
-        spectatorStore.new(gameId, userId)
-      io.to(gameId).emit('spectatorJoined', { spectator, user })
-      res.status(200).send()
-      return
-    }
+    // Joining twice (e.g. from a second window) keeps the same spectator
+    const spectator =
+      spectatorStore
+        .getByGameId(gameId)
+        .find((existing) => existing.userId === userId) ??
+      spectatorStore.new(gameId, userId)
+    io.to(gameId).emit('spectatorJoined', { spectator, user })
+    res.status(200).send()
   })
 }

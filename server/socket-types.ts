@@ -127,7 +127,6 @@ export interface InterServerEvents {
 
 export interface SocketData {
   sessionId: string
-  socketIds: string[]
   userId: string
   username: string
 }

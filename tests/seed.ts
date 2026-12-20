@@ -5,7 +5,8 @@ import { insertClues } from '../data/insertClues'
 
 /*
  * Fill the database at DATABASE_PATH with one made up episode (id 1), so that
- * nothing is downloaded from j-archive. Daily Double: first column, second row
+ * nothing is downloaded from j-archive. Daily Double: first column, second row.
+ * The last clue of each round was never revealed
  */
 if (!process.env.DATABASE_PATH) throw new Error('Set DATABASE_PATH')
 
@@ -28,6 +29,7 @@ for (const round of [1, 2, 4]) {
       },
     ])
     for (let row = 1; row <= rows; row++) {
+      if (column === 6 && row === 5) continue
       insertClues([
         {
           column,

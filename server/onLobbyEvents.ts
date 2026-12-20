@@ -1,10 +1,12 @@
 import type { Server } from './Server'
 import type { Socket } from './Socket'
 import { gameStore } from './gameStore'
+import { leaveGames } from './rooms'
 
 export function onLobbyEvents(socket: Socket, io: Server) {
   socket.on('joinLobby', () => {
     console.log('joinLobby')
+    leaveGames(socket)
     socket.join('lobby')
 
     io.in('lobby')

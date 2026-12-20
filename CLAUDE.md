@@ -9,7 +9,7 @@ Uses Bun (runtime, package manager, `bun:sqlite`), not Node. From the repo root:
 - `bun install`
 - `bun run dev`: server on http://localhost:3000, restarted on changes in `server/`; the client is rebuilt on changes in `client/src` (refresh the page, no hot reload)
 - `bun run build`: client to `client/dist`, which the server serves
-- `bun run test`: unit tests of the game rules, and socket tests against a real server on port 3999 with a made up episode (`tests/seed.ts`), so without j-archive. Put new rules in files that don't import `socket.ts` or sounds, so they can be tested
+- `bun run test`: unit tests of the game rules, parser tests, and socket tests against a real server on ports 3998 and 3999 with a made up episode (`tests/seed.ts`), so without j-archive. Put new rules in files that don't import `socket.ts` or sounds, so they can be tested
 - `bunx eslint client/src server data types tests`: passes, keep it that way. Prettier runs through it (no semicolons, single quotes)
 - `bunx tsc --noEmit`: 64 errors that came with upstream, mostly missing `import type`. Compare against that and add none
 
@@ -28,7 +28,8 @@ The tests don't cover React components: check those in a browser, as host and as
 - `episodeId` is j-archive's `game_id`, not the show number
 - Rounds are 1-3 on the board and 4 for Final Jeopardy. Columns and rows count from 0 in socket events and in `categories`, but from 1 in `clues`
 - The host's client applies most actions locally, and the server sends them to the other sockets only (`socket.to`), because the host can have two windows open: the game and `/games/:gameId/host`. A new host action needs both paths
-- The server doesn't check who sends an event: any client can act as host or change scores, and an exception in a handler can crash the process. Validate input in anything new
+- Anyone can send any event. In `onGameEvents.ts`, start host events with `getHostedGame(gameId)`, and check that contestants act for themselves. Register handlers with `safeOn`, as an exception in a plain `socket.on` handler ends the process and every game. Validate input in anything new
+- Wagers, responses, the episode id and a Daily Double's text are only for the host: send them to `getHostRoom(gameId)`, or use `getPublicGame.ts`. API requests are tied to a user by a cookie that is set when the browser connects (`browserId.ts`)
 - Keep j-archive's 20 seconds between requests (`data/fetchPage.ts`)
 - Upstream has no license
 
