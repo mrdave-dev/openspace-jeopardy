@@ -1,13 +1,26 @@
+/*
+ * Buttons, also links that look like one (.button). A variant only sets the
+ * --button variables, so hover, pressed and disabled look the same everywhere.
+ */
 :root {
+  --page: hsl(230 60% 5%);
+  --panel: hsl(230 42% 10%);
+  --raised: hsl(230 32% 18%);
+  --raised-hover: hsl(230 32% 25%);
+  --line: hsl(230 30% 26%);
+  --muted: hsl(230 25% 74%);
+  --blue: rgb(0, 30, 155);
+  --gold: rgb(254, 199, 95);
+  --radius: 10px;
+
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-size: 20px;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: black;
-  /* background-color: #242424; */
+  color-scheme: dark;
+  color: hsl(0 0% 100% / 0.92);
+  background-color: var(--page);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -24,17 +37,251 @@ h1, h2, h3, h4, h5, h6, p {
   margin: 0;
 }
 
-button {
-  cursor: pointer;
-}
-
 button, input, textarea {
-  font-size: 20px;
+  font: inherit;
 }
 
-button:focus, button:focus-visible, input:focus, input:focus-visible {
-  outline: none;
-  border: 1px solid white;
+button, .button {
+  --button: var(--raised);
+  --button-hover: var(--raised-hover);
+  --button-line: hsl(0 0% 100% / 0.1);
+  --button-text: white;
+
+  align-items: center;
+  background-color: var(--button);
+  border: 1px solid var(--button-line);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+  color: var(--button-text);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 16px;
+  font-weight: 600;
+  gap: 10px;
+  justify-content: center;
+  line-height: 1.25;
+  min-height: 40px;
+  padding: 8px 14px;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color 0.12s, transform 0.08s;
+}
+button:enabled:hover, a.button:hover {
+  background-color: var(--button-hover);
+}
+button:enabled:active, a.button:active {
+  transform: translateY(1px) scale(0.99);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button.primary, .button.primary {
+  --button: var(--gold);
+  --button-hover: hsl(39 100% 76%);
+  --button-text: hsl(230 60% 10%);
+  font-weight: 700;
+}
+button.correct {
+  --button: hsl(145 75% 27%);
+  --button-hover: hsl(145 75% 33%);
+}
+button.incorrect {
+  --button: hsl(355 70% 43%);
+  --button-hover: hsl(355 70% 50%);
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input, textarea {
+  background-color: hsl(230 45% 7%);
+  border: 1px solid hsl(230 25% 45%);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+  color: white;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  width: 100%;
+}
+input::placeholder, textarea::placeholder {
+  color: var(--muted);
+}
+textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+a {
+  color: hsl(215 100% 80%);
+}
+
+[role='alert'] {
+  background-color: hsl(355 60% 26%);
+  border-radius: var(--radius);
+  font-size: 16px;
+  padding: 8px 12px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/* Login, lobby and join */
+
+.page {
+  align-content: center;
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+.page-logo {
+  height: auto;
+  max-width: 320px;
+  width: 70%;
+}
+.page-columns {
+  align-items: start;
+  display: grid;
+  gap: 20px;
+  width: min(100%, 880px);
+}
+@media (min-width: 760px) {
+  .page-columns {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+.card {
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+}
+.card.narrow {
+  width: min(100%, 400px);
+}
+.card form {
+  display: grid;
+  gap: 16px;
+}
+.field {
+  display: grid;
+  font-size: 16px;
+  font-weight: 600;
+  gap: 6px;
+}
+.field input {
+  font-size: 18px;
+  font-weight: 400;
+}
+.list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+/* Contestants */
+
+.section-title {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 12px 6px;
+}
+.contestants {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px;
+}
+.contestant {
+  background-color: var(--blue);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+}
+.contestant.active {
+  border-color: white;
+}
+.contestant.offline {
+  background-color: var(--raised);
+}
+.contestant-row {
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 40px;
+}
+.contestant-name,
+button.contestant-name {
+  align-items: center;
+  background: none;
+  border: none;
+  display: flex;
+  font-size: 18px;
+  font-weight: 500;
+  gap: 8px;
+  justify-content: start;
+  min-height: 0;
+  padding: 4px 10px;
+  text-align: left;
+}
+.contestant-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contestant-tag {
+  background-color: hsl(0 0% 0% / 0.35);
+  border-radius: 99px;
+  flex: none;
+  font-size: 13px;
+  padding: 1px 8px;
+}
+.contestant-tag.submitted {
+  background-color: hsl(145 75% 27%);
+}
+.contestant-score,
+button.contestant-score {
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--gold);
+  display: flex;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-height: 0;
+  padding: 4px 10px;
+}
+button.contestant-name:enabled:hover,
+button.contestant-score:enabled:hover {
+  background-color: hsl(0 0% 100% / 0.12);
+}
+.contestant form {
+  width: 130px;
+}
+.contestant form input {
+  min-height: 40px;
 }
 
 .money {
@@ -54,130 +301,99 @@ img.logo {
   object-fit: contain;
 }
 
-.buzzer {
-  background-color: hsl(0 0% 40%);
+/* The edge below the buzzer disappears when it's pressed */
+button.buzzer {
+  --button: hsl(36 100% 55%);
+  --button-hover: hsl(36 100% 55%);
+  --button-text: hsl(230 60% 8%);
+  --edge: hsl(30 100% 34%);
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 7px 0 var(--edge);
+  font-size: 28px;
+  font-weight: 800;
+  min-height: 92px;
+  opacity: 1;
+  transition: none;
+  user-select: none;
+  width: 100%;
 }
-.buzzer:hover {
-  background-color: hsl(0 0% 30%);
+button.buzzer.open {
+  --button: hsl(130 80% 48%);
+  --button-hover: hsl(130 80% 48%);
+  --edge: hsl(130 85% 25%);
 }
-.buzzer:active {
-  background-color: white;
+button.buzzer.active {
+  --button: white;
+  --button-hover: white;
+  --edge: hsl(230 15% 65%);
 }
-
-button.correct {
-  background-color: hsl(120 100% 25%);
-  color: white;
+button.buzzer.locked {
+  --button: hsl(355 80% 46%);
+  --button-text: white;
+  --edge: hsl(355 80% 26%);
 }
-button.correct:hover {
-  background-color: hsl(120 100% 20%);
-}
-button.correct:active {
-  background-color: hsl(120 0% 30%);
-}
-
-button.incorrect {
-  background-color: hsl(0 100% 40%);
-  color: white;
-}
-button.incorrect:hover {
-  background-color: hsl(0 100% 35%);
-}
-button.incorrect:active {
-  background-color: hsl(0 0% 30%);
-}
-
-button:disabled {
-  cursor: default;
-}
-
-a {
-  color: hsl(210 100% 75%);
+button.buzzer:enabled:active,
+button.buzzer.locked {
+  box-shadow: 0 2px 0 var(--edge);
+  transform: translateY(5px);
 }
 
 kbd {
-  background-color: hsl(0 0% 100% / 0.15);
-  border: 1px solid hsl(0 0% 100% / 0.4);
-  border-bottom-width: 2px;
-  border-radius: 4px;
+  background-color: hsl(0 0% 100% / 0.1);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.22);
   font-family: inherit;
-  font-size: 14px;
-  padding: 0 5px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 7px;
   white-space: nowrap;
 }
 
 /* Host controls */
 
 .host-action {
-  align-items: center;
-  background-color: hsl(0 0% 22%);
-  border: 1px solid hsl(0 0% 45%);
-  border-radius: 8px;
-  color: white;
-  display: inline-flex;
-  font-size: 16px;
-  gap: 8px;
   justify-content: space-between;
-  min-height: 36px;
-  padding: 4px 10px;
   text-align: left;
-}
-.host-action:hover:enabled {
-  background-color: hsl(0 0% 30%);
-}
-.host-action:disabled {
-  opacity: 0.4;
 }
 .host-action .keys {
   display: inline-flex;
   gap: 4px;
 }
-.host-action.next-step {
-  background-color: rgb(254, 199, 95);
-  border-color: rgb(254, 199, 95);
-  color: black;
-  font-size: 20px;
-  font-weight: bold;
-  min-height: 52px;
+button.host-action.primary {
+  font-size: 19px;
+  min-height: 56px;
 }
-.host-action.next-step:hover:enabled {
-  background-color: rgb(255, 215, 135);
-}
-.host-action.next-step kbd {
-  background-color: hsl(0 0% 0% / 0.1);
-  border-color: hsl(0 0% 0% / 0.5);
+.host-action.primary kbd {
+  background-color: hsl(230 60% 10% / 0.1);
+  box-shadow: inset 0 0 0 1px hsl(230 60% 10% / 0.4);
 }
 .host-action.correct,
 .host-action.incorrect {
-  font-weight: bold;
-  min-height: 52px;
-}
-.host-action.correct {
-  background-color: hsl(120 100% 25%);
-}
-.host-action.correct:hover:enabled {
-  background-color: hsl(120 100% 20%);
-}
-.host-action.incorrect {
-  background-color: hsl(0 100% 40%);
-}
-.host-action.incorrect:hover:enabled {
-  background-color: hsl(0 100% 35%);
+  font-size: 18px;
+  min-height: 56px;
 }
 
 dialog {
-  background-color: hsl(0 0% 12%);
-  border: 1px solid hsl(0 0% 45%);
-  border-radius: 12px;
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   color: white;
   padding: 0;
 }
 dialog::backdrop {
-  background-color: hsl(0 0% 0% / 0.7);
+  background-color: hsl(230 60% 3% / 0.75);
 }
 .dialog-content {
   display: grid;
   gap: 16px;
   padding: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, .button {
+    transition: none;
+  }
 }
 
 .host-keys {
@@ -241,11 +457,14 @@ dialog::backdrop {
 }
 
 .host-clue {
-  background-color: rgb(0, 30, 155);
-  border-radius: 8px;
+  background-color: var(--blue);
+  border-radius: 16px;
   display: grid;
   gap: 8px;
-  padding: 16px;
+  padding: 20px;
+}
+.host-clue .muted {
+  color: hsl(225 100% 88%);
 }
 
 .host-board {
@@ -256,7 +475,7 @@ dialog::backdrop {
 .host-board > div {
   display: grid;
   gap: 4px;
-  grid-template-rows: 32px repeat(5, 40px);
+  grid-template-rows: 32px repeat(5, 42px);
 }
 .host-board p {
   font-size: 11px;
@@ -264,14 +483,107 @@ dialog::backdrop {
   text-align: center;
 }
 .host-board button {
-  background-color: rgb(0, 30, 155);
-  border: none;
-  border-radius: 4px;
-  color: rgb(254, 199, 95);
+  --button: var(--blue);
+  --button-hover: rgb(20, 60, 210);
+  --button-line: transparent;
+  --button-text: var(--gold);
+  border-radius: 6px;
   font-size: 14px;
-  font-weight: bold;
+  min-height: 0;
   padding: 0;
 }
-.host-board button:disabled {
-  opacity: 0.4;
+
+/* Choosing an episode */
+
+.page.top {
+  align-content: start;
+}
+.card.new-game {
+  width: min(100%, 880px);
+}
+.new-game > header,
+.results-header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.new-game h1 {
+  font-size: 1.4rem;
+}
+.button-row,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.list .button-row {
+  flex-wrap: nowrap;
+}
+details > .button-row {
+  padding-top: 8px;
+}
+summary {
+  cursor: pointer;
+}
+.chips button {
+  border-radius: 99px;
+}
+.chips button[aria-pressed='true'] {
+  --button: white;
+  --button-hover: white;
+  --button-text: hsl(230 60% 10%);
+}
+.checkbox {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 16px;
+  gap: 10px;
+}
+.checkbox input {
+  accent-color: var(--gold);
+  height: 20px;
+  min-height: 0;
+  width: 20px;
+}
+.episodes {
+  display: grid;
+  font-size: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.episode {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 12px 0;
+}
+.episode .muted {
+  font-size: 14px;
+}
+.episode-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 600;
+  gap: 4px 8px;
+}
+.tag {
+  background-color: var(--raised);
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 1px 10px;
+}
+.tag.celebrity,
+.tag.teens {
+  background-color: hsl(145 75% 24%);
+}
+.tag.champions {
+  background-color: hsl(355 60% 34%);
 }

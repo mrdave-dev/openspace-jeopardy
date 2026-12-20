@@ -1,12 +1,8 @@
 import { useSetAtom } from 'jotai'
-import { MouseEventHandler, useState } from 'react'
+import { type FormEventHandler, useState } from 'react'
 import { socketAtom } from './socketAtom'
 import { socket } from './socket'
-import { centerFill } from './styles'
-
-const mainStyle = {
-  ...centerFill,
-}
+import logo from './assets/jeopardy-logo.png'
 
 export function LoginForm() {
   const setSocketAtom = useSetAtom(socketAtom)
@@ -31,9 +27,7 @@ export function LoginForm() {
   }
   const isSessionIdValid = !!sessionId
 
-  const submitUsername: MouseEventHandler<HTMLButtonElement> = async (
-    event,
-  ) => {
+  const submitUsername: FormEventHandler = async (event) => {
     event.preventDefault()
     setError('')
     try {
@@ -61,9 +55,7 @@ export function LoginForm() {
     }
   }
 
-  const submitSessionId: MouseEventHandler<HTMLButtonElement> = async (
-    event,
-  ) => {
+  const submitSessionId: FormEventHandler = async (event) => {
     event.preventDefault()
     setError('')
     try {
@@ -88,48 +80,58 @@ export function LoginForm() {
     }
   }
 
-  const usernameInput = (
-    <>
-      <div>
-        <label>Username: &nbsp; </label>
-      </div>
-      <div style={{ display: 'grid', gap: 4 }}>
-        <input onChange={onChangeUsername} type="text" value={username} />
-        <button disabled={!isUsernameValid} onClick={submitUsername}>
-          Login
-        </button>
-      </div>
-    </>
-  )
-
-  const sessionIdInput = (
-    <>
-      <h3>{username} is already logged in</h3>
-      <p>If that’s you, enter your session id. If not, pick another name.</p>
-      <div>
-        <label>SessionId: &nbsp; </label>
-      </div>
-      <div style={{ display: 'grid', gap: 4 }}>
-        <input onChange={onChangeSessionId} type="text" value={sessionId} />
-        <button disabled={!isSessionIdValid} onClick={submitSessionId}>
-          Login
-        </button>
-        <button onClick={() => setIsExistingUser(false)} type="button">
-          Use another name
-        </button>
-      </div>
-    </>
-  )
-
-  const input = isExistingUser ? sessionIdInput : usernameInput
-
   return (
-    <main style={mainStyle}>
-      <form>
-        <h1>Jeopardy!</h1>
-        {input}
+    <main className="page">
+      <img alt="Jeopardy!" className="page-logo" src={logo} />
+      <div className="card narrow">
+        {isExistingUser ? (
+          <form onSubmit={submitSessionId}>
+            <h3>{username} is already logged in</h3>
+            <p className="muted">
+              If that’s you, enter your session id. If not, pick another name.
+            </p>
+            <label className="field">
+              Session id
+              <input
+                autoFocus
+                onChange={onChangeSessionId}
+                type="text"
+                value={sessionId}
+              />
+            </label>
+            <button
+              className="primary"
+              disabled={!isSessionIdValid}
+              type="submit"
+            >
+              Log in
+            </button>
+            <button onClick={() => setIsExistingUser(false)} type="button">
+              Use another name
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={submitUsername}>
+            <label className="field">
+              Your name
+              <input
+                autoFocus
+                onChange={onChangeUsername}
+                type="text"
+                value={username}
+              />
+            </label>
+            <button
+              className="primary"
+              disabled={!isUsernameValid}
+              type="submit"
+            >
+              Log in
+            </button>
+          </form>
+        )}
         {error && <p role="alert">{error}</p>}
-      </form>
+      </div>
     </main>
   )
 }

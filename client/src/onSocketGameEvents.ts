@@ -4,7 +4,9 @@ import { ServerGame } from '../../server/ServerGame'
 import { gameAtom } from './gameAtom'
 import { gamesAtom } from './gamesAtom'
 import { enterGameState } from './gameStateActions'
-import { getGamePath } from './getGamePath'
+import { getGamePath, isHostPath } from './getGamePath'
+import { GameState } from './GameState'
+import { noticeAtom } from './noticeAtom'
 import { correctResponseAtom } from './correctResponseAtom'
 import { stopFinalJeopardyMusic } from './finalJeopardyMusic'
 import { navigate } from './navigate'
@@ -48,13 +50,30 @@ export function onSocketGameEvents(socket: SocketClient) {
     jotaiStore.set(gameAtom, game)
   })
 
+  socket.on('gameClosed', ({ gameId }) => {
+    console.log('gameClosed', gameId)
+    clearTimer()
+    stopFinalJeopardyMusic()
+    jotaiStore.set(noticeAtom, 'The host has ended the game.')
+    navigate.to('/lobby')
+  })
+
+  // The game starts over with another episode: load it like a new one
+  socket.on('gameRestarted', ({ gameId }) => {
+    console.log('gameRestarted', gameId)
+    stopFinalJeopardyMusic()
+    enterGameState(gameId, GameState.Lobby)
+    const { pathname } = window.location
+    if (isHostPath(pathname)) navigate.to(pathname)
+  })
+
   socket.on('gameJoined', (game: ServerGame) => {
     console.log('gameJoined', game)
     jotaiStore.set(gameAtom, game)
   })
 
   /* Receive a list of all live games from server to show in Lobby */
-  socket.on('games', (games: ServerGame[]) => {
+  socket.on('games', (games) => {
     console.log('games', games)
     jotaiStore.set(gamesAtom, games)
   })

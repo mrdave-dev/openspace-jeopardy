@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai'
 import { Contestants } from './Contestants'
-import { BLUE_BACKGROUND } from './colors'
 import { gameAtom } from './gameAtom'
 import { useHost } from './useHost'
 import { Spectators } from './Spectators'
 import { CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { ContestantControls } from './ContestantControls'
 import { useIsHost } from './useIsHost'
 import { HostControls } from './HostControls'
@@ -34,18 +34,21 @@ const scrollStyle: CSSProperties = {
   overflowY: 'auto',
 }
 
+const titleStyle: CSSProperties = {
+  alignItems: 'baseline',
+  display: 'grid',
+  gridTemplateColumns: '1fr auto',
+  paddingRight: 12,
+}
+
 const gameNameStyle: CSSProperties = {
   ...ellipsify,
-  height: 42,
-  padding: '4px 10px',
-  backgroundColor: BLUE_BACKGROUND,
+  padding: '10px 12px 0',
 }
 
 const hostStyle: CSSProperties = {
-  borderBottom: '1px solid white',
-  height: 45,
-  overflow: 'hidden',
-  padding: '6px',
+  borderBottom: '1px solid var(--line)',
+  padding: '0 6px 6px',
 }
 
 const hostNameStyle: CSSProperties = {
@@ -68,12 +71,19 @@ export function Side() {
   return (
     <div id="Side" style={sideStyle}>
       <header style={headerStyle}>
-        <h2 style={gameNameStyle} title={game.name}>
-          {game.name}
-        </h2>
+        <div style={titleStyle}>
+          <h2 style={gameNameStyle} title={game.name}>
+            {game.name}
+          </h2>
+          <Link className="muted" to="/lobby">
+            Lobby
+          </Link>
+        </div>
         <ReconnectingBanner />
         <div style={hostStyle}>
-          <p style={hostNameStyle}>Host: {host?.username}</p>
+          <p className="muted" style={hostNameStyle}>
+            Hosted by {host?.username}
+          </p>
           <Timer isActive={!activeContestantId} />
         </div>
       </header>

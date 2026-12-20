@@ -22,8 +22,6 @@ const othersStyle: CSSProperties = {
   gap: 8,
 }
 
-const detailStyle: CSSProperties = { fontSize: 16, opacity: 0.8 }
-
 /* What the host should do now, and the buttons to do it */
 export function HostStepPanel() {
   const context = useAtomValue(hostContextAtom)
@@ -34,7 +32,7 @@ export function HostStepPanel() {
     <div style={panelStyle}>
       <div aria-live="polite">
         <h3 data-testid="host-step">{title}</h3>
-        {detail && <p style={detailStyle}>{detail}</p>}
+        {detail && <p className="muted">{detail}</p>}
       </div>
       {activeContestant?.question && (
         <p>

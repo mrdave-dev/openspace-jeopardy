@@ -4,8 +4,8 @@ import { insertSeason } from './insertSeason'
 import { SEASONS_PATH } from './paths'
 import type { Season } from '../types/Season'
 
-export function parseSeasonsList() {
-  const html = readFileSync(`${SEASONS_PATH}/list.html`, 'utf-8')
+export function parseSeasonsListHtml(html: string): Season[] {
+  const seasons: Season[] = []
   const $ = load(html)
   $('table tr').each((_, tr) => {
     const season: Season = {
@@ -33,6 +33,12 @@ export function parseSeasonsList() {
           season.gamesCount = text
         }
       })
-    insertSeason(season)
+    if (season.id) seasons.push(season)
   })
+  return seasons
+}
+
+export function parseSeasonsList() {
+  const html = readFileSync(`${SEASONS_PATH}/list.html`, 'utf-8')
+  for (const season of parseSeasonsListHtml(html)) insertSeason(season)
 }

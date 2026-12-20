@@ -1,22 +1,16 @@
-import { CSSProperties, useState } from 'react'
+import { useState } from 'react'
 import { useAtomValue } from 'jotai'
+import logo from './assets/jeopardy-logo.png'
 import { socketAtom } from './socketAtom'
-import { UserRole } from './UserRole'
+import type { UserRole } from './UserRole'
 import { joinGameAsRole } from './joinGameAsRole'
 import { gameAtom } from './gameAtom'
-
-const style: CSSProperties = {
-  display: 'grid',
-  gap: 32,
-  position: 'absolute',
-  inset: 0,
-  placeItems: 'center',
-  placeContent: 'center',
-}
+import { useHost } from './useHost'
 
 export function JoinGame() {
   const [isJoining, setIsJoining] = useState(false)
   const game = useAtomValue(gameAtom)
+  const host = useHost()
   const { userId } = useAtomValue(socketAtom)
 
   const onClickJoinAs = (role: UserRole) => () => {
@@ -24,14 +18,25 @@ export function JoinGame() {
     if (userId) joinGameAsRole({ gameId: game.id, role, userId })
   }
 
-  if (isJoining) {
-    return <div style={style}>Joining...</div>
-  }
-
   return (
-    <div style={style}>
-      <button onClick={onClickJoinAs('contestant')}>Join as Contestant</button>
-      <button onClick={onClickJoinAs('spectator')}>Join as Spectator</button>
-    </div>
+    <main className="page">
+      <img alt="Jeopardy!" className="page-logo" src={logo} />
+      <div className="card narrow">
+        <div>
+          <h2>{game.name}</h2>
+          {host && <p className="muted">Hosted by {host.username}</p>}
+        </div>
+        <button
+          className="primary"
+          disabled={isJoining}
+          onClick={onClickJoinAs('contestant')}
+        >
+          {isJoining ? 'Joining…' : 'Join as Contestant'}
+        </button>
+        <button disabled={isJoining} onClick={onClickJoinAs('spectator')}>
+          Just watch
+        </button>
+      </div>
+    </main>
   )
 }

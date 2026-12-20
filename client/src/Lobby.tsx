@@ -1,30 +1,36 @@
 import { ConnectionStatus } from './ConnectionStatus'
 import { useAtomValue } from 'jotai'
+import logo from './assets/jeopardy-logo.png'
 import { socketAtom } from './socketAtom'
 import { ConnectedUsers } from './ConnectedUsers'
+import { Link } from 'react-router-dom'
+import { noticeAtom } from './noticeAtom'
 import { LiveGames } from './LiveGames'
-import { centerFill } from './styles'
 
 export function Lobby() {
   const { isSessionEstablished } = useAtomValue(socketAtom)
 
-  const style = {
-    ...centerFill,
-    gap: '1rem',
-    padding: '2rem',
-    justifyItems: 'start',
-  }
+  const notice = useAtomValue(noticeAtom)
 
   return (
-    <main style={style}>
+    <main className="page">
+      <img alt="Jeopardy!" className="page-logo" src={logo} />
       <h1>Lobby</h1>
-      <p>
+      {notice && <p role="status">{notice}</p>}
+      {isSessionEstablished && (
+        <div className="page-columns">
+          <div className="card">
+            <LiveGames />
+            <Link className="button primary" to="/new-game">
+              Host a new game
+            </Link>
+          </div>
+          <ConnectedUsers />
+        </div>
+      )}
+      <p className="muted">
         <ConnectionStatus />
       </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-        {isSessionEstablished && <LiveGames />}
-        {isSessionEstablished && <ConnectedUsers />}
-      </div>
     </main>
   )
 }

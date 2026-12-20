@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai'
 import { activeContestantAtom } from './activeContestantAtom'
 import { useIsAnyClueVisible } from './useIsAnyClueVisible'
-import { LIGHT_GREEN } from './colors'
 import { useContestant } from './useContestant'
 import { useIsHostTimerActive } from './useIsHostTimerActive'
 
+/* Whether it's this contestant's turn, and if not, whether they can buzz in */
 export function useContestantControlsSignal() {
   const contestant = useContestant()
   const activeContestantId = useAtomValue(activeContestantAtom)
@@ -14,16 +14,8 @@ export function useContestantControlsSignal() {
   const contestantId = contestant?.contestant.id
   const isActive = activeContestantId === contestantId
 
-  let color = 'orange'
-  if (isActive) {
-    color = 'white'
-  } else if (
-    activeContestantId === null &&
-    isAnyClueVisible &&
-    isHostTimerActive
-  ) {
-    color = LIGHT_GREEN
-  }
-
-  return { color }
+  if (isActive) return 'active'
+  const isOpen =
+    activeContestantId === null && isAnyClueVisible && isHostTimerActive
+  return isOpen ? 'open' : 'waiting'
 }

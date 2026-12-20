@@ -15,6 +15,13 @@ export const spectatorStore = {
     return spectator
   },
 
+  deleteByGameId(gameId: string) {
+    for (const id of this.indexByGameId.get(gameId) ?? []) {
+      this.spectatorsById.delete(id)
+    }
+    this.indexByGameId.delete(gameId)
+  },
+
   getByGameId(gameId: string) {
     const spectatorIds = this.indexByGameId.get(gameId)
     if (!spectatorIds) return []

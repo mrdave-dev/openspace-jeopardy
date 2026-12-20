@@ -18,6 +18,13 @@ export const contestantStore = {
     return contestant
   },
 
+  deleteByGameId(gameId: string) {
+    for (const id of this.indexByGameId.get(gameId) ?? []) {
+      this.contestantsById.delete(id)
+    }
+    this.indexByGameId.delete(gameId)
+  },
+
   getByGameId(gameId: string) {
     const contestantIds = this.indexByGameId.get(gameId)
     if (!contestantIds) return []

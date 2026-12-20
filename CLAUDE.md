@@ -29,7 +29,9 @@ The tests don't cover React components: check those in a browser, as host and as
 - Rounds are 1-3 on the board and 4 for Final Jeopardy. Columns and rows count from 0 in socket events and in `categories`, but from 1 in `clues`
 - The host's client applies most actions locally, and the server sends them to the other sockets only (`socket.to`), because the host can have two windows open: the game and `/games/:gameId/host`. A new host action needs both paths
 - The server doesn't check who sends an event: any client can act as host or change scores, and an exception in a handler can crash the process. Validate input in anything new
-- Keep j-archive's 20 seconds between requests (`data/fetchPage.ts`)
+- Every request from the server to j-archive goes through `queueJArchiveRequest` (`server/jArchiveQueue.ts`): one at a time, 20 seconds apart (`data/fetchPage.ts`), and none for an hour after it refuses one, because it bans addresses. Never request it in tests
+- j-archive doesn't label the kind of episode (celebrity etc.): `server/getEpisodeKind.ts` derives it from the season and description
+- Buttons get their look from `root.css`: use `className="primary"` for the main action, and `button` for a link that looks like one
 - Upstream has no license
 
 ## Git

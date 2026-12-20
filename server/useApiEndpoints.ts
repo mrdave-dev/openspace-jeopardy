@@ -1,5 +1,6 @@
 import type { Express } from 'express'
 import { gameStore } from './gameStore'
+import { emitGames } from './gameSummaries'
 import { sessionStore } from './sessionStore'
 import type { UserState } from '../client/src/UserState'
 import { contestantStore } from './contestantStore'
@@ -79,6 +80,7 @@ export function useApiEndpoints(app: Express, io: Server) {
           .find((existing) => existing.userId === userId) ??
         contestantStore.new(gameId, userId)
       io.to(gameId).emit('contestantJoined', { contestant, user })
+      emitGames(io)
       res.status(200).send()
       return
     }

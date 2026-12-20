@@ -9,6 +9,7 @@ import type { Server } from './Server'
 import type { Socket } from './Socket'
 import { contestantStore } from './contestantStore'
 import { gameStore } from './gameStore'
+import { emitGames } from './gameSummaries'
 import { getAnswer } from './getAnswer'
 import { getCategory } from './getCategory'
 import { EpisodeError, loadEpisode } from './loadEpisode'
@@ -84,7 +85,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     )
     socket.join(newGame.id)
     socket.emit('gameCreated', newGame)
-    io.to('lobby').emit('games', gameStore.getAll())
+    emitGames(io)
   })
 
   socket.on('joinGame', ({ gameId, userRole }) => {
@@ -338,6 +339,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     const game = gameStore.getById(gameId)
     if (game) {
       game.state = gameState
+      emitGames(io)
     } else {
       console.error(`Game not found for gameId: ${gameId}`)
     }

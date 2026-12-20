@@ -4,32 +4,52 @@ import { getEpisodeRounds } from './getEpisodeRounds'
 import { initialTilesState } from './TilesState'
 import { randomId } from './randomId'
 
+// What a game starts with, also when it's played again with another episode
+function getInitialState(episodeId: string) {
+  const { hasFinalJeopardy, rounds } = getEpisodeRounds(episodeId)
+  return {
+    activeContestantId: null,
+    categories: Array.from({ length: 6 }, () => ({
+      category: '',
+      step: 'logo' as const,
+    })),
+    episodeId,
+    finalJeopardy: { answer: '', category: '', step: 'logo' as const },
+    hasFinalJeopardy,
+    previousActiveContestantId: null,
+    rounds,
+    state: GameState.Lobby,
+    // Each game changes its own copy
+    tiles: structuredClone(initialTilesState),
+  }
+}
+
 export const gameStore = {
   gamesById: new Map<string, ServerGame>(),
   indexByHostUserId: new Map<string, string>(),
 
   new(episodeId: string, hostUserId: string, name: string): ServerGame {
-    const { hasFinalJeopardy, rounds } = getEpisodeRounds(episodeId)
     const newGame: ServerGame = {
-      activeContestantId: null,
-      categories: Array.from({ length: 6 }, () => ({
-        category: '',
-        step: 'logo',
-      })),
-      episodeId,
-      finalJeopardy: { answer: '', category: '', step: 'logo' },
-      hasFinalJeopardy,
+      ...getInitialState(episodeId),
       id: randomId(),
       hostUserId,
       name,
-      previousActiveContestantId: null,
-      rounds,
-      state: GameState.Lobby,
-      // Each game changes its own copy
-      tiles: structuredClone(initialTilesState),
     }
     this.set(newGame)
     return newGame
+  },
+
+  restart(game: ServerGame, episodeId: string) {
+    Object.assign(game, getInitialState(episodeId))
+  },
+
+  delete(id: string) {
+    const game = this.gamesById.get(id)
+    if (!game) return
+    this.gamesById.delete(id)
+    if (this.indexByHostUserId.get(game.hostUserId) === id) {
+      this.indexByHostUserId.delete(game.hostUserId)
+    }
   },
 
   getAll() {

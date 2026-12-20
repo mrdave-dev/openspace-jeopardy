@@ -12,10 +12,11 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 
 - Host creates a new game in https://jeopardyweb.app/lobby
 - Host selects an episode from j-archive.com
-  + Leave the episode id empty for a random episode
-  + Clues are downloaded when the game is created, which can take up to a minute
-  + Episode ids are shown as a game_id query param in j-archive
-  + Example: https://j-archive.com/showgame.php?game_id=1234
+  + Filter by type (celebrity and teen games are easier), or search by contestant, year or season
+  + "Play a random one" picks from the episodes that match
+  + A link from j-archive also works as a search: https://j-archive.com/showgame.php?game_id=1234
+  + "Check for new episodes" adds the ones that aired since the last time. It only asks j-archive for seasons with new games, 20 seconds apart, and at most every 6 hours
+  + Clues are downloaded the first time an episode is played, which can take up to a minute
   + Host screens episode questions for appropriate content
   + Some episodes may be missing questions or require missing visual/audio/video clues
 - Host joins the same game from another device or in another window
@@ -26,6 +27,12 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 - Host sends the game url to contestants
   + `/games/{game_id}/lobby`
 - Host waits for all contestants to join video call and game lobby
+
+### Managing games
+
+- "Manage game", at the bottom of the host's panel, has "New game, same players" (choose another episode, scores start at $0) and "End game", which sends everyone back to the lobby
+- The host can also end a game from the lobby
+- Anyone can go back to the lobby, and join the game again later
 
 ### Host controls
 
@@ -62,7 +69,7 @@ Click a contestant's name to make them active, and their score to correct it.
   + press the right arrow key to advance to the next category
   + after revealing last category, press the "shift + c" key to zoom out
 - Host randomly selects a contestant to go first by pressing the "a" key (Activate)
-- Note the white square in the contestants list to indicate the active contestant
+- The active contestant has a white outline in the contestants list
 
 ### Clues
 
@@ -118,8 +125,8 @@ Board values come from the episode itself (they vary by era and show), so a roun
 - Contestants must enter their response and wager in the input fields
 - Contestants must wager none, some or all of their current score
 - Once the 30 second music clip finishes, the responses are collected automatically
-- Contestants that submitted a response and wager are shown with a green block next to their name
-- Host starts with the lowest scoring contestant and reveals their response and wager by pressing Enter (or clicking on the green block)
+- Contestants that submitted a response and wager are marked "response in"
+- Host starts with the lowest scoring contestant and reveals their response and wager by pressing Enter (or clicking on their name)
 - If their response is correct, host awards the wagered points
 - If their response is incorrect, host detracts the wagered points
 - Host continues revealing responses and wagers for each contestant and awarding or detracting points

@@ -1,19 +1,10 @@
 import { useAtomValue } from 'jotai'
-import { type CSSProperties, type FormEventHandler, useState } from 'react'
+import { type FormEventHandler, useState } from 'react'
 import type { Contestant } from '../../server/Contestant'
-import { BLUE_BACKGROUND } from './colors'
 import { formatScore } from './formatScore'
 import { gameAtom } from './gameAtom'
 import { setContestant } from './setContestant'
 import { socket } from './socket'
-
-const scoreStyle: CSSProperties = {
-  backgroundColor: BLUE_BACKGROUND,
-  border: 'none',
-  color: 'inherit',
-  padding: '0 4px',
-  textAlign: 'left',
-}
 
 /* A contestant's score, which the host can click to correct it */
 export function HostScore({ contestant }: { contestant: Contestant }) {
@@ -24,7 +15,7 @@ export function HostScore({ contestant }: { contestant: Contestant }) {
     return (
       <button
         onClick={() => setValue(String(contestant.score))}
-        style={scoreStyle}
+        className="contestant-score"
         title="Edit score"
         type="button"
       >
@@ -57,7 +48,6 @@ export function HostScore({ contestant }: { contestant: Contestant }) {
         onKeyDown={(event) => {
           if (event.key === 'Escape') setValue(null)
         }}
-        style={{ boxSizing: 'border-box', width: '100%' }}
         type="number"
         value={value}
       />

@@ -1,4 +1,4 @@
 import { atom } from 'jotai'
-import { ServerGame } from '../../server/ServerGame'
+import type { GameSummary } from '../../types/GameSummary'
 
-export const gamesAtom = atom<ServerGame[]>([])
+export const gamesAtom = atom<GameSummary[]>([])

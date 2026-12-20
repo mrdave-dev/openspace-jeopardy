@@ -11,6 +11,8 @@ import type {
 import { useSessionMiddleware } from './useSessionMiddleware'
 import { onConnection } from './onConnection'
 import { onGameEvents } from './onGameEvents'
+import { onGameManagementEvents } from './onGameManagementEvents'
+import { addEpisodesEndpoints } from './episodesEndpoints'
 import { join } from 'path'
 import { useApiEndpoints } from './useApiEndpoints'
 import { onLobbyEvents } from './onLobbyEvents'
@@ -53,6 +55,7 @@ app.get('/hello', (_, res) => {
   res.send('<h1>Hello world</h1>')
 })
 
+addEpisodesEndpoints(app)
 useApiEndpoints(app, io)
 useLoginEndpoints(app)
 
@@ -71,6 +74,7 @@ io.on('connection', (socket) => {
   onConnection(socket)
   onLobbyEvents(socket, io)
   onGameEvents(socket, io)
+  onGameManagementEvents(socket, io)
 })
 
 initEpisodes()

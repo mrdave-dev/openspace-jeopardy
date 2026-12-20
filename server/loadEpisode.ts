@@ -6,13 +6,13 @@ import { parseEpisode } from '../data/parseEpisodes'
 import { parseSeasons } from '../data/parseSeasons'
 import { parseSeasonsList } from '../data/parseSeasonsList'
 import { EPISODES_PATH } from '../data/paths'
+import { JArchivePausedError, queueJArchiveRequest } from './jArchiveQueue'
 
 // Errors whose message is meant for the host
 export class EpisodeError extends Error {}
 
 const MAX_PENDING_DOWNLOADS = 3
 let pendingDownloads = 0
-let lastDownload: Promise<unknown> = Promise.resolve()
 
 // Create the tables, and list the known episodes from the season pages
 // committed in data/seasons, so a random one can be picked.
@@ -48,22 +48,28 @@ function getRandomEpisodeId() {
 }
 
 async function downloadEpisode(episodeId: string) {
-  // Another host may have asked for it while this one was queued
-  if (hasClues(episodeId)) return
   const filePath = `${EPISODES_PATH}/${episodeId}.html`
   if (!existsSync(filePath)) {
     try {
-      await fetchPage(
-        `https://j-archive.com/showgame.php?game_id=${episodeId}`,
-        filePath,
-      )
+      await queueJArchiveRequest(async () => {
+        // Another host may have asked for it while this one was queued
+        if (existsSync(filePath)) return
+        await fetchPage(
+          `https://j-archive.com/showgame.php?game_id=${episodeId}`,
+          filePath,
+        )
+      })
     } catch (error) {
       console.error(`Failed to fetch episode ${episodeId}:`, error)
+      if (error instanceof JArchivePausedError) {
+        throw new EpisodeError(error.message)
+      }
       throw new EpisodeError(
         `Could not download episode ${episodeId} from j-archive.com`,
       )
     }
   }
+  if (hasClues(episodeId)) return
   parseEpisode(episodeId)
   if (!hasClues(episodeId)) {
     rmSync(filePath, { force: true })
@@ -80,18 +86,15 @@ export async function loadEpisode(requestedId: unknown) {
   }
   if (hasClues(id)) return id
 
-  // One at a time: fetchPage only spaces out requests that don't overlap.
-  // Anyone can host a game, so the queue is limited too.
+  // Anyone can host a game, so the queue is limited
   if (pendingDownloads >= MAX_PENDING_DOWNLOADS) {
     throw new EpisodeError(
       'Too many episodes are downloading. Try again in a minute',
     )
   }
   pendingDownloads++
-  const download = lastDownload.then(() => downloadEpisode(id))
-  lastDownload = download.catch(() => undefined)
   try {
-    await download
+    await downloadEpisode(id)
   } finally {
     pendingDownloads--
   }

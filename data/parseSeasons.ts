@@ -7,14 +7,8 @@ import { SEASONS_PATH } from './paths'
 import { load } from 'cheerio'
 import { existsSync, readFileSync } from 'fs'
 
-function parseSeason(seasonId: string) {
-  console.log(`Parsing season ${seasonId}...`)
-  const filePath = `${SEASONS_PATH}/${seasonId}.html`
-  if (!existsSync(filePath)) {
-    console.error(`Season ${seasonId} not fetched, skipping.`)
-    return
-  }
-  const html = readFileSync(filePath, 'utf-8')
+export function parseSeasonHtml(seasonId: string, html: string): Episode[] {
+  const episodes: Episode[] = []
   const $ = load(html)
   $('table tr').each((_, tr) => {
     const episode: Episode = {
@@ -68,8 +62,24 @@ function parseSeason(seasonId: string) {
           episode.description = text
         }
       })
-    insertEpisode(episode)
+    episodes.push(episode)
   })
+  return episodes
+}
+
+function parseSeason(seasonId: string) {
+  console.log(`Parsing season ${seasonId}...`)
+  const filePath = `${SEASONS_PATH}/${seasonId}.html`
+  if (!existsSync(filePath)) {
+    console.error(`Season ${seasonId} not fetched, skipping.`)
+    return
+  }
+  for (const episode of parseSeasonHtml(
+    seasonId,
+    readFileSync(filePath, 'utf-8'),
+  )) {
+    insertEpisode(episode)
+  }
 }
 
 export function parseSeasons() {

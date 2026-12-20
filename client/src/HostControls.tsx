@@ -7,13 +7,14 @@ import { getHostStep } from './getHostStep'
 import { HOST_ACTIONS } from './hostActions'
 import { hostContextAtom } from './hostContextAtom'
 import { HostActionButton, keepFocus } from './HostActionButton'
+import { HostGameMenu } from './HostGameMenu'
 import { HostInviteButton } from './HostInviteButton'
 import { HostKeys } from './HostKeys'
 import { HostStepPanel } from './HostStepPanel'
 import { isHostKeysVisibleAtom } from './isHostKeysVisibleAtom'
 
 const controlsStyle: CSSProperties = {
-  borderTop: '1px solid white',
+  borderTop: '1px solid var(--line)',
   display: 'grid',
   gap: 12,
   overflowY: 'auto',
@@ -35,6 +36,7 @@ interface HostControlsProps {
 export function HostControls({ isHostPage = false }: HostControlsProps) {
   const game = useAtomValue(gameAtom)
   const context = useAtomValue(hostContextAtom)
+  const { action, isGameOver } = getHostStep(context)
   const setIsHostKeysVisible = useSetAtom(isHostKeysVisibleAtom)
 
   return (
@@ -47,10 +49,9 @@ export function HostControls({ isHostPage = false }: HostControlsProps) {
         {HOST_ACTIONS.previous.isAvailable(context) && (
           <HostActionButton action="previous" />
         )}
-        {HOST_ACTIONS.next.isAvailable(context) &&
-          getHostStep(context).action !== 'next' && (
-            <HostActionButton action="next" />
-          )}
+        {HOST_ACTIONS.next.isAvailable(context) && action !== 'next' && (
+          <HostActionButton action="next" />
+        )}
       </div>
       <div className="host-controls-row" style={rowStyle}>
         <button
@@ -65,11 +66,17 @@ export function HostControls({ isHostPage = false }: HostControlsProps) {
           </span>
         </button>
         {!isHostPage && (
-          <a href={getHostPath(game.id)} rel="noreferrer" target="_blank">
+          <a
+            className="button"
+            href={getHostPath(game.id)}
+            rel="noreferrer"
+            target="_blank"
+          >
             Correct responses ↗
           </a>
         )}
       </div>
+      <HostGameMenu isGameOver={Boolean(isGameOver)} />
       <HostKeys />
     </footer>
   )

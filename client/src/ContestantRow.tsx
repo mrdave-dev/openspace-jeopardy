@@ -1,39 +1,17 @@
-import { CSSProperties, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { UserState } from './UserState'
 import { Contestant } from '../../server/Contestant'
-import { BLUE_BACKGROUND, DARK_GRAY } from './colors'
 import { useAtom, useAtomValue } from 'jotai'
 import { activeContestantAtom } from './activeContestantAtom'
 import { useIsHost } from './useIsHost'
 import { socket } from './socket'
 import { Timer } from './Timer'
-import { ellipsify } from './styles'
 import { timerAtom } from './timerAtom'
 import { isElementVisible } from './isElementVisible'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 import { formatScore } from './formatScore'
+import { keepFocus } from './HostActionButton'
 import { HostScore } from './HostScore'
-
-const rowStyle: CSSProperties = {}
-
-const contestantStyle: CSSProperties = {
-  display: 'grid',
-  gap: 4,
-  gridTemplateColumns: '2fr 10px 3fr',
-}
-
-const scoreStyle: CSSProperties = {
-  alignItems: 'center',
-  backgroundColor: BLUE_BACKGROUND,
-  display: 'grid',
-  padding: '0 4px',
-}
-
-const usernameStyle: CSSProperties = {
-  ...ellipsify,
-  backgroundColor: BLUE_BACKGROUND,
-  padding: '0 4px',
-}
 
 type ContestantRowProps = {
   contestant: {
@@ -75,42 +53,49 @@ export function ContestantRow(props: ContestantRowProps) {
     })
   }
 
-  const onClickHighlight = isHost ? toggleActive : undefined
-
-  const isGreen =
+  // Only the host knows who sent a Final Jeopardy response
+  const isSubmitted =
     isHost && contestant.question && finalJeopardyState.step !== 'answer'
-  const isRed = !user.isConnected
-  const highlightStyle: CSSProperties = {
-    background: isActive
-      ? 'white'
-      : isRed
-        ? 'darkred'
-        : isGreen
-          ? 'green'
-          : DARK_GRAY,
-    cursor: isHost ? 'pointer' : 'default',
-  }
+
+  const name = (
+    <>
+      <span>{user.username}</span>
+      {!user.isConnected && <span className="contestant-tag">offline</span>}
+      {isSubmitted && (
+        <span className="contestant-tag submitted">response in</span>
+      )}
+    </>
+  )
 
   return (
-    <div ref={rowRef} style={rowStyle}>
-      <div style={contestantStyle}>
+    <div
+      className={`contestant ${isActive ? 'active' : ''} ${user.isConnected ? '' : 'offline'}`}
+      ref={rowRef}
+    >
+      <div className="contestant-row">
+        {isHost ? (
+          <button
+            aria-pressed={isActive}
+            className="contestant-name"
+            onClick={toggleActive}
+            onMouseDown={keepFocus}
+            title={`Make ${user.username} the active contestant`}
+            type="button"
+          >
+            {name}
+          </button>
+        ) : (
+          <div className="contestant-name" title={user.username}>
+            {name}
+          </div>
+        )}
         {isHost ? (
           <HostScore contestant={contestant} />
         ) : (
-          <div style={scoreStyle}>{formatScore(contestant.score)}</div>
+          <div className="contestant-score">
+            {formatScore(contestant.score)}
+          </div>
         )}
-        <div style={highlightStyle} onClick={onClickHighlight}></div>
-        <div
-          onClick={onClickHighlight}
-          style={{ ...usernameStyle, cursor: isHost ? 'pointer' : 'default' }}
-          title={
-            isHost
-              ? `Make ${user.username} the active contestant`
-              : user.username
-          }
-        >
-          {user.username}
-        </div>
       </div>
       {isActive && timerValue > 0 && <Timer isActive={isActive} />}
     </div>

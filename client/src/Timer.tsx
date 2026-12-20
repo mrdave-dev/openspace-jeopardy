@@ -7,7 +7,7 @@ const timerStyle: CSSProperties = {
   display: 'grid',
   gap: 4,
   gridAutoFlow: 'column',
-  padding: '4px 0',
+  padding: '4px 6px 6px',
 }
 
 type TimerProps = {
@@ -21,6 +21,7 @@ export function Timer({ isActive }: TimerProps) {
     const timeSquareStyle: CSSProperties = {
       backgroundColor:
         isActive && i > 4 - timerValue && i < timerValue + 4 ? RED : DARK_GRAY,
+      borderRadius: 3,
       height: 8,
     }
     return <div key={i} style={timeSquareStyle} />

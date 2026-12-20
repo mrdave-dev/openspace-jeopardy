@@ -59,6 +59,7 @@ export function Tile({ column, round, row }: TileProps) {
       style={{
         color: 'rgb(254, 199, 95)',
         fontSize: `${boardSize.height / 16}px`,
+        textShadow: '0.05em 0.05em 0 rgb(0 0 0 / 0.6)',
       }}
     >
       {`$${getTileValue(game, round, row)}`}

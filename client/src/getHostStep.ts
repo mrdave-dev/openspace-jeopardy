@@ -13,6 +13,7 @@ export type HostStep = {
   // has to make a choice
   action: HostActionId | null
   detail?: string
+  isGameOver?: boolean
   // Other actions that make sense now
   others: HostActionId[]
   title: string
@@ -252,6 +253,7 @@ function getGameOverStep({ contestants }: HostContext): HostStep {
         : winners.length === 1
           ? `${winners[0]} wins with $${highScore.toLocaleString()}!`
           : `Tied at $${highScore.toLocaleString()}: ${winners.join(', ')}`,
+    isGameOver: true,
     others: [],
     title: 'Game over',
   }

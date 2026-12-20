@@ -10,11 +10,13 @@ import { gameLoader } from './gameLoader'
 import { GameRouteError } from './GameRouteError'
 import { LobbyRoute } from './LobbyRoute'
 import { HostRoute } from './HostRoute'
+import { NewGameRoute } from './NewGameRoute'
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/" element={<RootRoute />} errorElement={<ErrorPage />}>
       <Route path="lobby" element={<LobbyRoute />} />
+      <Route path="new-game" element={<NewGameRoute />} />
       <Route
         path="games/:gameId/host"
         element={<HostRoute />}

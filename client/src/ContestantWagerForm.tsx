@@ -20,7 +20,7 @@ import { getMaxWager } from './getMaxWager'
 import { getActiveCategory } from './getActiveCategory'
 
 const containerStyle: CSSProperties = {
-  borderTop: '1px solid white',
+  borderTop: '1px solid var(--line)',
   display: 'grid',
   gap: 6,
   padding: 16,
@@ -140,11 +140,10 @@ export function ContestantWagerForm({ contestant }: ContestantWagerFormProps) {
             onChange={onChangeWager}
             placeholder={`Wager (up to $${maxWager.toLocaleString()})`}
             required
-            style={{ width: 'calc(100% - 8px)' }}
             type="number"
             value={wager >= 0 ? wager : ''}
           />
-          <button disabled={isSubmitted} type="submit">
+          <button className="primary" disabled={isSubmitted} type="submit">
             {isSubmitted ? 'Submitted' : 'Submit'}
           </button>
         </div>

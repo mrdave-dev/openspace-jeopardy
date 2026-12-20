@@ -76,7 +76,11 @@ export function HostKeys() {
       <div className="dialog-content">
         <h3>Host keys</h3>
         <HostKeysList />
-        <button onClick={() => setIsVisible(false)} type="button">
+        <button
+          className="primary"
+          onClick={() => setIsVisible(false)}
+          type="button"
+        >
           Close
         </button>
       </div>

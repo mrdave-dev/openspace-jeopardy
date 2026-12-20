@@ -6,6 +6,7 @@ import type { GameState } from '../client/src/GameState'
 import type { Contestant } from './Contestant'
 import type { ServerGame } from './ServerGame'
 import type { Spectator } from './Spectator'
+import type { GameSummary } from '../types/GameSummary'
 import type { CategoryTileState } from '../client/src/CategoryTileState'
 
 export interface ServerToClientEvents {
@@ -16,7 +17,9 @@ export interface ServerToClientEvents {
   game: (game: ServerGame) => void
   gameCreated: (game: ServerGame) => void
   gameJoined: (game: ServerGame) => void
-  games: (games: ServerGame[]) => void
+  gameClosed: (data: { gameId: string }) => void
+  gameRestarted: (data: { gameId: string }) => void
+  games: (games: GameSummary[]) => void
   noArg: () => void
   panCategories: () => void
   restartTimer: () => void
@@ -53,6 +56,7 @@ export interface ClientToServerEvents {
     gameId: string
   }) => void
   clearTimer: (data: { gameId: string }) => void
+  closeGame: (data: { gameId: string }) => void
   contestantBuzzer: (data: { contestantId: string; gameId: string }) => void
   cycleTileState: (data: {
     column: number
@@ -70,6 +74,10 @@ export interface ClientToServerEvents {
   leaveLobby: () => void
   panCategories: (data: { gameId: string }) => void
   resetTiles: (data: { gameId: string }) => void
+  restartGame: (
+    data: { episodeId: string; gameId: string },
+    callback: (result: { error?: string }) => void,
+  ) => void
   restartTimer: (data: { gameId: string }) => void
   revealTiles: (data: { gameId: string }) => void
   setActiveContestant: (data: {

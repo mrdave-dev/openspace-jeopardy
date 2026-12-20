@@ -23,8 +23,6 @@ const responseStyle: CSSProperties = {
   fontWeight: 'bold',
 }
 
-const labelStyle: CSSProperties = { fontSize: 16, opacity: 0.8 }
-
 /*
  * The host's own page: the correct responses, what to do next and every
  * control. Works next to the game's page, or from a phone.
@@ -72,14 +70,14 @@ function HostClue() {
       : getOpenClue(context)?.answer
 
   if (clue === undefined || (clue === '' && !getOpenClue(context))) {
-    return <p style={labelStyle}>The correct response shows up here.</p>
+    return <p className="muted">The correct response shows up here.</p>
   }
 
   return (
     <div className="host-clue">
-      <p style={labelStyle}>{getActiveCategory()}</p>
+      <p className="muted">{getActiveCategory()}</p>
       <p>{clue}</p>
-      <p style={labelStyle}>Correct response</p>
+      <p className="muted">Correct response</p>
       <p data-testid="correct-response" style={responseStyle}>
         {correctResponse}
       </p>

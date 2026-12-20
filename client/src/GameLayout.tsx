@@ -30,8 +30,8 @@ export function GameLayout({ left, right }: GameLayoutProps) {
     display: 'grid',
     overflow: 'hidden',
     ...(isPortrait
-      ? { borderTop: '1px solid lightgray' }
-      : { borderLeft: '1px solid lightgray' }),
+      ? { borderTop: '1px solid var(--line)' }
+      : { borderLeft: '1px solid var(--line)' }),
   }
 
   return (

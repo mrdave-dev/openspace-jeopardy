@@ -26,7 +26,7 @@ export function HostActionButton({
 
   return (
     <button
-      className={`host-action ${isNextStep ? 'next-step' : ''} ${className}`}
+      className={`host-action ${isNextStep ? 'primary' : ''} ${className}`}
       disabled={!isAvailable(context)}
       onClick={() => runHostAction(action)}
       onMouseDown={keepFocus}

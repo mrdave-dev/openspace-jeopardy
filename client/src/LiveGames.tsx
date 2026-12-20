@@ -1,52 +1,54 @@
 import { useAtomValue } from 'jotai'
-import { HostNewGameButton } from './HostNewGameButton'
+import { closeGame } from './closeGame'
+import { GAME_STATE_NAMES, GameState } from './GameState'
 import { gamesAtom } from './gamesAtom'
 import { Link } from 'react-router-dom'
 import { getGamePath } from './getGamePath'
+import { socketAtom } from './socketAtom'
 
 export function LiveGames() {
   const games = useAtomValue(gamesAtom)
-  const joinStyle = {
-    margin: '0 1rem',
-  }
-
-  const gamesItems = games
-    .map((game) => (
-      <div key={game.id}>
-        {game.name}
-        <Link to={getGamePath(game.id)}>
-          <button style={joinStyle}>Join</button>
-        </Link>
-      </div>
-    ))
-    .concat([
-      <div key="new">
-        <HostNewGameButton />
-      </div>,
-    ])
-
-  const containerStyle = {
-    border: '1px solid gray',
-  }
-
-  const headerStyle = {
-    backgroundColor: 'darkblue',
-    borderBottom: '1px solid gray',
-    lineHeight: 1,
-    margin: 0,
-    padding: '0.5rem',
-  }
-
-  const gamesStyle = {
-    display: 'grid',
-    gap: '0.75rem',
-    padding: '0.75rem',
-  }
+  const { userId } = useAtomValue(socketAtom)
 
   return (
-    <div style={containerStyle}>
-      <h3 style={headerStyle}>Live Games</h3>
-      <div style={gamesStyle}>{gamesItems}</div>
-    </div>
+    <>
+      <h3>Live games</h3>
+      {games.length === 0 ? (
+        <p className="muted">No games right now. Host one to get started.</p>
+      ) : (
+        <ul className="list">
+          {games.map((game) => {
+            const isHost = game.hostUserId === userId
+            return (
+              <li key={game.id}>
+                <div>
+                  <p>{game.name}</p>
+                  <p className="muted">
+                    {isHost ? 'You’re the host' : `Hosted by ${game.hostName}`}
+                    {' · '}
+                    {game.contestantsCount}{' '}
+                    {game.contestantsCount === 1 ? 'contestant' : 'contestants'}
+                    {' · '}
+                    {game.state === GameState.Lobby
+                      ? 'Not started'
+                      : GAME_STATE_NAMES[game.state]}
+                  </p>
+                </div>
+                <div className="button-row">
+                  {isHost && (
+                    <button onClick={() => closeGame(game)} type="button">
+                      End
+                    </button>
+                  )}
+                  <Link className="button" to={getGamePath(game.id)}>
+                    {isHost ? 'Open' : 'Join'}
+                  </Link>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </>
   )
 }
