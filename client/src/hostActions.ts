@@ -19,10 +19,13 @@ export type HostActionId =
   | 'nextCategory'
   | 'playMusic'
   | 'previous'
+  | 'redo'
   | 'revealCategory'
   | 'revealTiles'
   | 'showResponse'
+  | 'toggleResponse'
   | 'toggleTimer'
+  | 'undo'
   | 'zoomIn'
   | 'zoomOut'
 
@@ -74,7 +77,8 @@ const isBoardHidden = ({ gameState, tiles }: HostContext) =>
 const isJudging = (context: HostContext) => {
   if (!context.activeContestant) return false
   return context.gameState === GameState.FinalJeopardy
-    ? context.activeContestant.wager >= 0
+    ? context.finalJeopardy.step === 'logo' &&
+        context.activeContestant.wager >= 0
     : isAnswerOpen(context)
 }
 
@@ -184,6 +188,25 @@ export const HOST_ACTIONS: Record<HostActionId, HostAction> = {
       getUnscoredContestants(context).length > 0,
     label: (context) =>
       `Show ${getUnscoredContestants(context)[0]?.name}'s response`,
+  },
+  toggleResponse: {
+    description: 'Hide or show the correct response on the host page',
+    hotkey: { key: 'h', label: 'H' },
+    isAvailable: () => true,
+    label: ({ isResponseHidden }) =>
+      isResponseHidden ? 'Show response' : 'Hide response',
+  },
+  undo: {
+    description: 'Undo, e.g. a wrong ruling (also Ctrl + Z)',
+    hotkey: { key: 'u', label: 'U', shift: false },
+    isAvailable: ({ history }) => history.undoLabel !== null,
+    label: ({ history }) => `Undo: ${history.undoLabel ?? ''}`,
+  },
+  redo: {
+    description: 'Redo (also Ctrl + Shift + Z)',
+    hotkey: { key: 'u', label: 'Shift + U', shift: true },
+    isAvailable: ({ history }) => history.redoLabel !== null,
+    label: ({ history }) => `Redo: ${history.redoLabel ?? ''}`,
   },
   next: {
     description: 'Next part of the game',

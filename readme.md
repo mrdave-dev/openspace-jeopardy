@@ -34,6 +34,12 @@ Thanks to [j-archive.com](https://j-archive.com/) for the episode questions and 
 - The host can also end a game from the lobby
 - Anyone can go back to the lobby, and join the game again later
 
+### Player records
+
+- "Player records" in the lobby shows everyone's wins, accuracy and winnings. Click a name for their games, the clues they answered, results by category, and the categories they swept (every clue right in one game)
+- There are no passwords: a player is their name, in any capitals. Log in with the same name every time, on any device. If that name is still logged in somewhere else, close it there first
+- Every ✓ and ✗ counts, and undoing one takes it back. Wins and winnings only count for games that were finished, and playing alone isn't a win
+
 ### Host controls
 
 The panel next to the board (and on the host page) always says what to do next. **Enter** does the suggested step, so most of the game can be hosted with Enter and the judging keys. Every button shows its key, and **?** lists them all:
@@ -49,11 +55,16 @@ The panel next to the board (and on the host page) always says what to do next. 
 | space | Open the buzzers, or start the 5 seconds to answer |
 | y / x | Correct / incorrect response |
 | esc | Close the clue |
+| u | Undo the last step: a ruling, a score change, opening or closing a clue, or changing rounds (also ctrl + z) |
+| shift + u | Redo (also ctrl + shift + z) |
+| h | Hide or show the correct response on the host page, for when someone sits next to you |
 | m | Play the Final Jeopardy music |
 | n / p | Next / previous part of the game (asks first if the round isn't finished) |
 | r | Reload the page |
 
-Click a contestant's name to make them active, and their score to correct it.
+Click a contestant's name to make them active, and their score (✎) to correct it.
+
+If you gave a clue to the wrong contestant, press "u": the score is taken back and the clue opens again. Then click the right contestant's name, and press "y".
 
 ### Game Play
 
@@ -80,7 +91,8 @@ Click a contestant's name to make them active, and their score to correct it.
 - Once host finishes reading the clue, they will start the host timer by pressing spacebar.
 - Once the host timer starts, all contestant buzzers are enabled (green).
 - If contestants buzz in before buzzers are enabled, they will be penalized with a 500ms timeout. Their buzzer will turn red and be disabled for 500ms, after which it will become enabled again and turn green. This discourages button mashing.
-- The first contestant to buzz in by clicking their buzzer button in the bottom right or pressing the space bar becomes the active contestant.
+- The first contestant to buzz in by clicking their buzzer button in the bottom right or pressing the space bar becomes the active contestant. First means the shortest time between the buzzer turning green and the press, as measured on each contestant's own device, so a slow connection or phone is no disadvantage. After the first buzz, the server waits for up to a second for a faster one that's still on its way.
+- While it's someone else's turn, the buzzer says so ("Dana is answering"), and pressing it does nothing.
 - Once clue has been read
   + if there is an active contestant
     * host prompts for an answer by speaking that contestants name 
@@ -120,12 +132,12 @@ Board values come from the episode itself (they vary by era and show), so a roun
 
 - When all clues have been revealed in the last board round, host advances to the final jeopardy round (if the episode has one)
 - Host reveals the final jeopardy category by clicking on the tile
-- Host reveals the final jeopardy clue by clicking on the tile
+- Contestants wager none, some or all of their current score. With $0 or less they still play, for $0
+- Once everyone has wagered, host reveals the final jeopardy clue by pressing Enter (or clicking on the tile). Host can also reveal it sooner with the button: whoever hasn't wagered plays for $0
 - Host reads the clue aloud, and then starts the 30 second music clip ("m")
-- Contestants must enter their response and wager in the input fields
-- Contestants must wager none, some or all of their current score
+- Contestants enter their response. Their wager can't be changed anymore
 - Once the 30 second music clip finishes, the responses are collected automatically
-- Contestants that submitted a response and wager are marked "response in"
+- Contestants that submitted a response are marked "response in"
 - Host starts with the lowest scoring contestant and reveals their response and wager by pressing Enter (or clicking on their name)
 - If their response is correct, host awards the wagered points
 - If their response is incorrect, host detracts the wagered points

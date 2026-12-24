@@ -93,6 +93,7 @@ test('contestants cannot do what the host does', async () => {
   socket.emit('resetTiles', { gameId })
   socket.emit('restartTimer', { gameId })
   socket.emit('revealTiles', { gameId })
+  socket.emit('ruleResponse', { contestantId, gameId, isCorrect: true })
   socket.emit('setActiveContestant', { contestantId, gameId })
   socket.emit('setCategoryState', {
     column: 0,
@@ -136,15 +137,24 @@ test('contestants cannot act for each other', async () => {
 
   await startRound()
   await cycleTile(2, 0)
-  ann.socket.emit('contestantBuzzer', { contestantId: bob.id, gameId })
+  ann.socket.emit('contestantBuzzer', {
+    contestantId: bob.id,
+    gameId,
+    reactionMs: 1,
+  })
   await settle(ann.socket)
   expect((await server.getGame(gameId)).game.activeContestantId).toBeNull()
 })
 
 test('buzzing in takes an open clue', async () => {
   const buzz = async () => {
-    bob.socket.emit('contestantBuzzer', { contestantId: bob.id, gameId })
+    bob.socket.emit('contestantBuzzer', {
+      contestantId: bob.id,
+      gameId,
+      reactionMs: 300,
+    })
     await settle(bob.socket)
+    await Bun.sleep(100) // the others are asked first
     return (await server.getGame(gameId)).game.activeContestantId
   }
   expect(await buzz()).toBeNull()
@@ -201,11 +211,20 @@ test('the text of a Daily Double is secret until the wager', async () => {
 
 test('Final Jeopardy responses are only for the host', async () => {
   await startRound(GameState.FinalJeopardy)
-  await setFinalStep('answer')
+  await setFinalStep('category')
   const events = record(bob.socket)
   const question = 'What is right?'
   const contestantId = ann.id
   ann.socket.emit('setContestantWager', { contestantId, gameId, wager: 0 })
+  await settle(ann.socket)
+  const hidden = { question: '', wager: -1 }
+  expect(await getContestant(ann, bob.session.userId)).toMatchObject(hidden)
+  // Bob didn't wager, which only he and the host hear
+  await setFinalStep('answer')
+  await settle(bob.socket)
+  expect(events.filter((event) => event === 'setContestantWager')).toHaveLength(
+    1,
+  )
   ann.socket.emit('setContestantQuestion', { contestantId, gameId, question })
   await settle(ann.socket)
 
@@ -214,7 +233,6 @@ test('Final Jeopardy responses are only for the host', async () => {
     question,
     wager: 0,
   })
-  const hidden = { question: '', wager: -1 }
   expect(await getContestant(ann, bob.session.userId)).toMatchObject(hidden)
   expect(await getContestant(ann, 'nobody')).toMatchObject(hidden)
 
@@ -226,7 +244,9 @@ test('Final Jeopardy responses are only for the host', async () => {
   ann.socket.emit('joinGame', { gameId, userRole: 'contestant' })
   expect((await joined).contestant).toMatchObject(hidden)
   expect(events).not.toContain('setContestantQuestion')
-  expect(events).not.toContain('setContestantWager')
+  expect(events.filter((event) => event === 'setContestantWager')).toHaveLength(
+    1,
+  )
 
   // A host who logs in on another device gets them
   const { socket } = await server.connect({
@@ -235,6 +255,33 @@ test('Final Jeopardy responses are only for the host', async () => {
   const submitted = next(socket, 'setContestantQuestion')
   socket.emit('joinGame', { gameId, userRole: 'host' })
   expect(await submitted).toEqual({ contestantId, question })
+})
+
+test('a Final Jeopardy wager comes before the clue, a response after', async () => {
+  const contestantId = ann.id
+  host.socket.emit('setContestantScore', { contestantId, gameId, score: 500 })
+  await startRound(GameState.FinalJeopardy)
+  const send = async (wager: number, question: string) => {
+    ann.socket.emit('setContestantWager', { contestantId, gameId, wager })
+    ann.socket.emit('setContestantQuestion', { contestantId, gameId, question })
+    await settle(ann.socket)
+    const { question: sent, wager: wagered } = await getContestant(ann)
+    return [wagered, sent]
+  }
+  // Without knowing the category
+  expect(await send(100, 'Early')).toEqual([-1, ''])
+  await setFinalStep('category')
+  expect(await send(200, 'Early')).toEqual([200, ''])
+  expect(await send(900, 'Early')).toEqual([500, ''])
+  await setFinalStep('answer')
+  expect(await send(0, 'On time')).toEqual([500, 'On time'])
+  // Bob didn't wager
+  expect((await getContestant(bob)).wager).toBe(0)
+  // What was still being typed when they were collected
+  await setFinalStep('logo')
+  expect(await send(0, 'Just in time')).toEqual([500, 'Just in time'])
+  await Bun.sleep(3100)
+  expect(await send(0, 'Too late')).toEqual([500, 'Just in time'])
 })
 
 test('only the host knows which episode it is', async () => {
@@ -319,6 +366,23 @@ test('a username belongs to the first who takes it', async () => {
   ).toBe(200)
 })
 
+test('a player is their name, in any capitals and on any device', async () => {
+  expect(await server.connectError({ username: `ANN${count}` })).toBe(
+    'Username already exists',
+  )
+  const left = next(bob.socket, 'userDisconnected')
+  ann.socket.disconnect()
+  await left
+  const login = await server.fetch(`/login?username=ANN${count}`, {
+    method: 'POST',
+  })
+  expect(login.status).toBe(200)
+  const { session } = await server.connect({ username: `ANN${count}` })
+  // Still in the game too
+  expect(session.userId).toBe(ann.session.userId)
+  expect(session.username).toBe(`ann${count}`)
+})
+
 test('a window only gets the events of the game it shows', async () => {
   const events = record(host.socket)
   const firstGameId = gameId
@@ -370,6 +434,7 @@ test('broken events and requests do not take the server down', async () => {
     'joinGame',
     'resetTiles',
     'revealTiles',
+    'ruleResponse',
     'setActiveContestant',
     'setCategoryState',
     'setContestantQuestion',

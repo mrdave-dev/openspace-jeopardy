@@ -17,10 +17,24 @@ import { finalJeopardyAtom } from './finalJeopardyAtom'
 import { activeContestantAtom } from './activeContestantAtom'
 import { previousActiveContestantAtom } from './previousActiveContestantAtom'
 
-export const gameLoader: LoaderFunction = async ({ params }) => {
+const MAX_ATTEMPTS = 10
+
+/* A phone that's just back online often fails its first requests */
+async function fetchGame(gameId: string, signal: AbortSignal) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(`/api/games/${gameId}`, { signal })
+    } catch (error) {
+      if (signal.aborted || attempt === MAX_ATTEMPTS) throw error
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+  }
+}
+
+export const gameLoader: LoaderFunction = async ({ params, request }) => {
   console.log('gameLoader', params)
 
-  const response = await fetch(`/api/games/${params.gameId}`)
+  const response = await fetchGame(params.gameId ?? '', request.signal)
   if (response.status === 404) {
     throw new Response('Not Found', { status: 404 })
   }

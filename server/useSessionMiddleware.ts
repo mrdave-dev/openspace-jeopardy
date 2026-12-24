@@ -26,9 +26,13 @@ export function useSessionMiddleware(io: Server) {
       return next(new Error('Invalid username'))
     }
     // The login form checks this too, but nothing makes a client use it
-    if (sessionStore.getByUsername(username)) {
+    const existing = sessionStore.getByUsername(username)
+    if (existing?.isConnected) {
       return next(new Error('Username already exists'))
     }
+    // There are no passwords: a name is whoever's using it. So they're back,
+    // maybe on another device, and still in their games
+    if (existing) return useSession(existing)
     if (sessionStore.sessionMap.size >= MAX_SESSIONS) {
       console.error('Too many sessions')
       return next(new Error('Too many users'))

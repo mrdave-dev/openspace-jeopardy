@@ -88,7 +88,8 @@ export function LoginForm() {
           <form onSubmit={submitSessionId}>
             <h3>{username} is already logged in</h3>
             <p className="muted">
-              If that’s you, enter your session id. If not, pick another name.
+              If that’s you, close it on the other device and try again in a
+              minute, or enter your session id. If not, pick another name.
             </p>
             <label className="field">
               Session id
@@ -121,6 +122,9 @@ export function LoginForm() {
                 value={username}
               />
             </label>
+            <p className="muted">
+              Use the same name every time to keep your record.
+            </p>
             <button
               className="primary"
               disabled={!isUsernameValid}

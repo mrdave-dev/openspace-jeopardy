@@ -20,6 +20,7 @@ import {
   type HostActionId,
 } from './hostActions'
 import { hostContextAtom, type HostContext } from './hostContextAtom'
+import { isResponseHiddenAtom } from './isResponseHiddenAtom'
 import { jotaiStore } from './jotaiStore'
 import { resetActiveContestantWager } from './resetActiveContestantWager'
 import { revealCategory } from './revealCategory'
@@ -27,6 +28,7 @@ import { revealTiles } from './revealTiles'
 import { setActiveContestant } from './setActiveContestant'
 import { setPreviousActiveContestant } from './setPreviousActiveContestant'
 import { socket } from './socket'
+import { startStep } from './startStep'
 import { clearTimer, restartTimer, toggleTimer } from './timerActions'
 import {
   panCategories,
@@ -51,6 +53,10 @@ export function runHostAction(id: HostActionId) {
         getPreviousGameState(context.gameState, context.game),
         context,
       )
+    case 'undo':
+    case 'redo':
+      socket.emit(id, { gameId })
+      return
     case 'revealTiles':
       revealTiles()
       socket.emit('revealTiles', { gameId })
@@ -79,6 +85,9 @@ export function runHostAction(id: HostActionId) {
       socket.emit('activateRandomContestant', { contestantId, gameId })
       return
     }
+    case 'toggleResponse':
+      jotaiStore.set(isResponseHiddenAtom, !context.isResponseHidden)
+      return
     case 'toggleTimer':
       toggleTimer()
       socket.emit('toggleTimer', { gameId })
@@ -88,16 +97,19 @@ export function runHostAction(id: HostActionId) {
     case 'incorrect':
       return markIncorrect(context, gameId)
     case 'closeClue':
+      startStep('closing the clue')
       clearTimer()
       socket.emit('clearTimer', { gameId })
       closeActiveClue()
       resetActiveContestantWager()
       return
     case 'advanceFinal':
+      startStep(HOST_ACTIONS.advanceFinal.label(context).toLowerCase())
       return advanceFinalJeopardy()
     case 'playMusic':
       playFinalJeopardyMusic(() => {
         if (jotaiStore.get(finalJeopardyAtom).step === 'answer') {
+          startStep('collect the responses')
           advanceFinalJeopardy()
         }
       })
@@ -117,6 +129,7 @@ function goTo(gameState: GameState, context: HostContext) {
   ) {
     return
   }
+  startStep(`going to ${GAME_STATE_NAMES[gameState]}`)
   stopFinalJeopardyMusic()
   const gameId = jotaiStore.get(gameAtom).id
   socket.emit('resetTiles', { gameId })
@@ -127,6 +140,8 @@ function goTo(gameState: GameState, context: HostContext) {
 function markCorrect(context: HostContext, gameId: string) {
   const contestantId = context.activeContestant?.id
   if (!contestantId) return
+  startStep(`${context.activeContestant?.name} was right`)
+  socket.emit('ruleResponse', { contestantId, gameId, isCorrect: true })
   addToContestantScore(1)
   closeActiveClue()
   resetActiveContestantWager()
@@ -138,6 +153,10 @@ function markCorrect(context: HostContext, gameId: string) {
 }
 
 function markIncorrect(context: HostContext, gameId: string) {
+  const contestantId = context.activeContestant?.id
+  if (!contestantId) return
+  startStep(`${context.activeContestant?.name} was wrong`)
+  socket.emit('ruleResponse', { contestantId, gameId, isCorrect: false })
   addToContestantScore(-1)
   resetActiveContestantWager()
   setActiveContestant(null)

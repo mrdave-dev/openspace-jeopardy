@@ -15,8 +15,8 @@ export function useLoginEndpoints(app: Express) {
     }
     const sessionId = req.query.sessionId
     const maybeSession = sessionStore.getByUsername(username)
-    if (maybeSession && !sessionId) {
-      // A session already exists for this username
+    if (maybeSession?.isConnected && !sessionId) {
+      // Someone is logged in with this username
       // Require user to provide sessionId to rejoin
       res.status(403).json({ error: 'Username already exists' })
       return

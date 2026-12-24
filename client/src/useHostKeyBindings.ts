@@ -20,8 +20,17 @@ export function useHostKeyBindings() {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Leave typing, and the browser's own shortcuts (e.g. Ctrl+R), alone
-      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (isInside(event.target, 'input, textarea, select')) return
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'z'
+      ) {
+        event.preventDefault()
+        if (!event.repeat) runHostAction(event.shiftKey ? 'redo' : 'undo')
+        return
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       // A button focused with Tab is pressed with these
       if (
         ['Enter', ' '].includes(event.key) &&

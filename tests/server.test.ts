@@ -135,9 +135,17 @@ test('only the first to buzz in is active', async () => {
   await cycleTile(2, 0)
   await settle(host) // opening a clue sends setActiveContestant too
   const active = next<{ contestantId: string }>(host, 'setActiveContestant')
-  contestant.emit('contestantBuzzer', { contestantId, gameId })
+  contestant.emit('contestantBuzzer', {
+    contestantId,
+    gameId,
+    reactionMs: 300,
+  })
   expect((await active).contestantId).toBe(contestantId)
-  login.socket.emit('contestantBuzzer', { contestantId: lateId, gameId })
+  login.socket.emit('contestantBuzzer', {
+    contestantId: lateId,
+    gameId,
+    reactionMs: 200,
+  })
   await settle(login.socket)
   expect((await server.getGame(gameId)).game.activeContestantId).toBe(
     contestantId,

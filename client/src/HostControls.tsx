@@ -44,6 +44,17 @@ export function HostControls({ isHostPage = false }: HostControlsProps) {
       style={{ ...controlsStyle, maxHeight: isHostPage ? undefined : '60vh' }}
     >
       <HostStepPanel />
+      {(HOST_ACTIONS.undo.isAvailable(context) ||
+        HOST_ACTIONS.redo.isAvailable(context)) && (
+        <div className="button-row">
+          {(['undo', 'redo'] as const).map(
+            (id) =>
+              HOST_ACTIONS[id].isAvailable(context) && (
+                <HostActionButton action={id} key={id} />
+              ),
+          )}
+        </div>
+      )}
       {context.gameState === GameState.Lobby && <HostInviteButton />}
       <div className="host-controls-row" style={rowStyle}>
         {HOST_ACTIONS.previous.isAvailable(context) && (

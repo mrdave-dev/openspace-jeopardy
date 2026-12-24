@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UserState } from './UserState'
 import { Contestant } from '../../server/Contestant'
 import { useAtom, useAtomValue } from 'jotai'
@@ -11,7 +11,7 @@ import { isElementVisible } from './isElementVisible'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 import { formatScore } from './formatScore'
 import { keepFocus } from './HostActionButton'
-import { HostScore } from './HostScore'
+import { HostScoreForm } from './HostScoreForm'
 
 type ContestantRowProps = {
   contestant: {
@@ -29,6 +29,8 @@ export function ContestantRow(props: ContestantRowProps) {
   const isHost = useIsHost()
   const timerValue = useAtomValue(timerAtom)
   const finalJeopardyState = useAtomValue(finalJeopardyAtom)
+
+  const [isEditingScore, setIsEditingScore] = useState(false)
 
   const rowRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -53,16 +55,19 @@ export function ContestantRow(props: ContestantRowProps) {
     })
   }
 
-  // Only the host knows who sent a Final Jeopardy response
-  const isSubmitted =
-    isHost && contestant.question && finalJeopardyState.step !== 'answer'
+  // Only the host knows who sent a Final Jeopardy wager or response
+  const submitted = !isHost
+    ? null
+    : finalJeopardyState.step === 'category'
+      ? contestant.wager >= 0 && 'wagered'
+      : contestant.question && 'response in'
 
   const name = (
     <>
       <span>{user.username}</span>
       {!user.isConnected && <span className="contestant-tag">offline</span>}
-      {isSubmitted && (
-        <span className="contestant-tag submitted">response in</span>
+      {submitted && (
+        <span className="contestant-tag submitted">{submitted}</span>
       )}
     </>
   )
@@ -90,13 +95,30 @@ export function ContestantRow(props: ContestantRowProps) {
           </div>
         )}
         {isHost ? (
-          <HostScore contestant={contestant} />
+          <button
+            className="contestant-score"
+            onClick={() => setIsEditingScore((isEditing) => !isEditing)}
+            title="Edit score"
+            type="button"
+          >
+            {formatScore(contestant.score)}
+            <span aria-hidden className="edit-icon">
+              ✎
+            </span>
+          </button>
         ) : (
           <div className="contestant-score">
             {formatScore(contestant.score)}
           </div>
         )}
       </div>
+      {isEditingScore && (
+        <HostScoreForm
+          contestant={contestant}
+          name={user.username}
+          onClose={() => setIsEditingScore(false)}
+        />
+      )}
       {isActive && timerValue > 0 && <Timer isActive={isActive} />}
     </div>
   )

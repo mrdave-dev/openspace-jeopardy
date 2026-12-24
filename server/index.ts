@@ -17,6 +17,7 @@ import { join } from 'path'
 import { useApiEndpoints } from './useApiEndpoints'
 import { onLobbyEvents } from './onLobbyEvents'
 import { readFileSync } from 'fs'
+import { addPlayerEndpoints } from './playerEndpoints'
 import { useLoginEndpoints } from './useLoginEndpoints'
 import { deleteAbandonedGames } from './deleteAbandonedGames'
 import { deleteExpiredSessions } from './deleteExpiredSessions'
@@ -65,6 +66,7 @@ app.get('/hello', (_, res) => {
 addEpisodesEndpoints(app)
 useApiEndpoints(app, io)
 useLoginEndpoints(app)
+addPlayerEndpoints(app)
 
 app.use(express.static('../client/dist'))
 

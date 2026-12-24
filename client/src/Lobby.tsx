@@ -24,6 +24,9 @@ export function Lobby() {
             <Link className="button primary" to="/new-game">
               Host a new game
             </Link>
+            <Link className="button" to="/players">
+              Player records
+            </Link>
           </div>
           <ConnectedUsers />
         </div>

@@ -6,6 +6,7 @@ import { getTileValue } from './getTileValue'
 import { getOpenClue } from './hostActions'
 import { hostContextAtom } from './hostContextAtom'
 import { socket } from './socket'
+import { startStep } from './startStep'
 
 /* A small board, to open clues from the host page */
 export function HostBoard() {
@@ -31,14 +32,15 @@ export function HostBoard() {
               <button
                 disabled={step !== 'money' || isClueOpen}
                 key={row}
-                onClick={() =>
+                onClick={() => {
+                  startStep('opening a clue')
                   socket.emit('cycleTileState', {
                     column,
                     gameId: game.id,
                     row,
                     step,
                   })
-                }
+                }}
                 type="button"
               >
                 {step === 'blank' ? '' : `$${getTileValue(game, round, row)}`}

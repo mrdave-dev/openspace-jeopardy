@@ -277,11 +277,22 @@ button.contestant-name:enabled:hover,
 button.contestant-score:enabled:hover {
   background-color: hsl(0 0% 100% / 0.12);
 }
-.contestant form {
-  width: 130px;
+.edit-icon {
+  font-size: 15px;
+  opacity: 0.75;
 }
-.contestant form input {
+.score-form {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 6px;
+}
+.score-form input {
   min-height: 40px;
+  text-align: center;
+}
+.score-form button[type='submit'] {
+  grid-column: 2 / -1;
 }
 
 .money {
@@ -303,6 +314,10 @@ img.logo {
 
 /* The edge below the buzzer disappears when it's pressed */
 button.buzzer {
+  /* Phones would wait for a double tap, or select the text */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   --button: hsl(36 100% 55%);
   --button-hover: hsl(36 100% 55%);
   --button-text: hsl(230 60% 8%);
@@ -328,12 +343,22 @@ button.buzzer.active {
   --button-hover: white;
   --edge: hsl(230 15% 65%);
 }
+/* It's someone else's turn: a name instead of a signal */
+button.buzzer.taken {
+  --button: var(--raised);
+  --button-hover: var(--raised);
+  --button-text: white;
+  --edge: hsl(230 32% 11%);
+  cursor: default;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
 button.buzzer.locked {
   --button: hsl(355 80% 46%);
   --button-text: white;
   --edge: hsl(355 80% 26%);
 }
-button.buzzer:enabled:active,
+button.buzzer:not(.taken):enabled:active,
 button.buzzer.locked {
   box-shadow: 0 2px 0 var(--edge);
   transform: translateY(5px);
@@ -348,6 +373,20 @@ kbd {
   font-weight: 600;
   padding: 2px 7px;
   white-space: nowrap;
+}
+
+/* Contestants' wagers and responses */
+
+.contestant-form {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+.wager-row {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 2fr 1fr;
 }
 
 /* Host controls */
@@ -465,6 +504,15 @@ dialog::backdrop {
 }
 .host-clue .muted {
   color: hsl(225 100% 88%);
+}
+
+.host-clue-response,
+.host-clue-empty {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
 }
 
 .host-board {
@@ -586,4 +634,84 @@ summary {
 }
 .tag.champions {
   background-color: hsl(355 60% 34%);
+}
+
+/* Player records */
+
+.card.records {
+  width: min(100%, 880px);
+}
+.records > header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.records table {
+  border-collapse: collapse;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.records th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.records th,
+.records td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+.records th:first-child,
+.records td:first-child {
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
+}
+.stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin: 0;
+}
+.stats > div {
+  background-color: var(--raised);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.stats dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.stats dd {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+.record-game {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.record-game .tag {
+  margin-left: 8px;
+}
+.record-clues {
+  display: grid;
+  font-size: 16px;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 0;
+}
+.record-clues .right {
+  color: hsl(145 70% 60%);
+}
+.record-clues .wrong {
+  color: hsl(355 100% 78%);
 }

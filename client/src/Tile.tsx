@@ -12,6 +12,7 @@ import { boardSizeAtom } from './boardSizeAtom'
 import { socket } from './socket'
 import { gameAtom } from './gameAtom'
 import { getTileValue } from './getTileValue'
+import { startStep } from './startStep'
 import { useIsHost } from './useIsHost'
 
 export const tileStyle: CSSProperties = {
@@ -47,6 +48,11 @@ export function Tile({ column, round, row }: TileProps) {
 
   const cycle = () => {
     if (!isHost) return
+    if (tileState.step !== 'logo') {
+      startStep(
+        tileState.step === 'money' ? 'opening a clue' : 'changing a clue',
+      )
+    }
     socket.emit('cycleTileState', {
       column,
       gameId: game.id,

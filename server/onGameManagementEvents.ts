@@ -1,10 +1,13 @@
 import { contestantStore } from './contestantStore'
 import { deleteGame } from './deleteGame'
 import { emitGames } from './gameSummaries'
+import { clearHistory, getHistory } from './gameHistory'
 import { gameStore } from './gameStore'
 import { isGameHost } from './isGameHost'
 import { EpisodeError, loadEpisode } from './loadEpisode'
 import type { Server } from './Server'
+import { getHostRoom } from './rooms'
+import { clearRulings } from './rulingStore'
 import { safeOn } from './safeOn'
 import type { Socket } from './Socket'
 
@@ -46,6 +49,9 @@ export function onGameManagementEvents(socket: Socket, io: Server) {
     }
     console.log('restartGame', { episodeId, gameId: game.id })
     gameStore.restart(game, episodeId)
+    clearHistory(game.id)
+    clearRulings(game.id)
+    io.to(getHostRoom(game.id)).emit('history', getHistory(game.id))
     for (const contestant of contestantStore.getByGameId(game.id)) {
       contestant.question = ''
       contestant.score = 0

@@ -17,7 +17,9 @@ function getInitialState(episodeId: string) {
     finalJeopardy: { answer: '', category: '', step: 'logo' as const },
     hasFinalJeopardy,
     previousActiveContestantId: null,
+    recordId: randomId(),
     rounds,
+    startedAt: Date.now(),
     state: GameState.Lobby,
     // Each game changes its own copy
     tiles: structuredClone(initialTilesState),

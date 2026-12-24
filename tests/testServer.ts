@@ -59,6 +59,8 @@ export async function startTestServer(port: number) {
         extraHeaders: { cookie },
         forceNew: true,
       })
+      // As a device that isn't going to buzz in
+      socket.on('buzzCheck', (_, reply) => reply(true))
       sockets.push(socket)
       const session = await next<SocketData>(socket, 'session')
       cookies.set(session.userId, cookie)

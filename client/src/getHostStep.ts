@@ -189,16 +189,25 @@ function getFinalJeopardyStep(context: HostContext): HostStep {
     context
 
   if (finalJeopardy.step === 'category') {
-    return {
-      action: 'advanceFinal',
-      detail: 'Read the category aloud.',
-      others: [],
-      title: 'Final Jeopardy category',
-    }
+    const wagered = contestants.filter(({ wager }) => wager >= 0).length
+    const count = `${wagered} of ${contestants.length} wagered.`
+    return wagered === contestants.length
+      ? {
+          action: 'advanceFinal',
+          detail: count,
+          others: [],
+          title: 'The wagers are in',
+        }
+      : {
+          action: null,
+          detail: `${count} Whoever hasn’t when you reveal the clue plays for $0.`,
+          others: ['advanceFinal'],
+          title: 'Read the category. Contestants are wagering',
+        }
   }
   if (finalJeopardy.step === 'answer') {
-    const submitted = contestants.filter(({ wager }) => wager >= 0).length
-    const detail = `${submitted} of ${contestants.length} submitted.`
+    const submitted = contestants.filter(({ question }) => question).length
+    const detail = `${submitted} of ${contestants.length} responded.`
     return isMusicPlaying
       ? {
           action: null,

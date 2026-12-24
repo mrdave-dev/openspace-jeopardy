@@ -1,5 +1,6 @@
 import { useContestant } from './useContestant'
 import { useAtomValue } from 'jotai'
+import { ContestantResponseForm } from './ContestantResponseForm'
 import { ContestantWagerForm } from './ContestantWagerForm'
 import { useIsDailyDouble } from './useIsDailyDouble'
 import { useGameState } from './useGameState'
@@ -21,9 +22,13 @@ export function ContestantControls() {
   if (!contestant) return null
 
   if (gameState === GameState.FinalJeopardy) {
-    return finalJeopardyState.step === 'answer' ? (
-      <ContestantWagerForm contestant={contestant.contestant} />
-    ) : null
+    if (finalJeopardyState.step === 'category') {
+      return <ContestantWagerForm contestant={contestant.contestant} />
+    }
+    if (finalJeopardyState.step === 'answer') {
+      return <ContestantResponseForm contestant={contestant.contestant} />
+    }
+    return null
   }
 
   if (isDailyDouble && isActiveContestant) {

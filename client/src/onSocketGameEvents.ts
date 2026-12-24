@@ -3,7 +3,8 @@ import { SocketClient } from './SocketClient'
 import { ServerGame } from '../../server/ServerGame'
 import { gameAtom } from './gameAtom'
 import { gamesAtom } from './gamesAtom'
-import { enterGameState } from './gameStateActions'
+import { enterGameState, restoreGameState } from './gameStateActions'
+import { historyAtom } from './historyAtom'
 import { getGamePath, isHostPath } from './getGamePath'
 import { GameState } from './GameState'
 import { noticeAtom } from './noticeAtom'
@@ -24,6 +25,7 @@ import { tilesAtoms } from './tilesAtoms'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 import { activateRandomContestant } from './activateRandomContestant'
 import { activeContestantAtom } from './activeContestantAtom'
+import { waitForReactionMs } from './buzzerClock'
 import { setContestant } from './setContestant'
 import { clearTimer, restartTimer, toggleTimer } from './timerActions'
 import { getIsContestant } from './getIsContestant'
@@ -32,6 +34,11 @@ export function onSocketGameEvents(socket: SocketClient) {
   socket.on('activateRandomContestant', ({ contestantId }) => {
     console.log('activateRandomContestant', contestantId)
     activateRandomContestant(contestantId)
+  })
+
+  socket.on('buzzCheck', async ({ reactionMs }, reply) => {
+    await waitForReactionMs(reactionMs)
+    reply(true)
   })
 
   socket.on('clearTimer', () => {
@@ -65,6 +72,16 @@ export function onSocketGameEvents(socket: SocketClient) {
     enterGameState(gameId, GameState.Lobby)
     const { pathname } = window.location
     if (isHostPath(pathname)) navigate.to(pathname)
+  })
+
+  // After an undo or redo
+  socket.on('gameRestored', ({ gameId, gameState }) => {
+    console.log('gameRestored', { gameId, gameState })
+    restoreGameState(gameId, gameState)
+  })
+
+  socket.on('history', (history) => {
+    jotaiStore.set(historyAtom, history)
   })
 
   socket.on('gameJoined', (game: ServerGame) => {

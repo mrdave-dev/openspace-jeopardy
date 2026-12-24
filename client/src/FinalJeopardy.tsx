@@ -6,6 +6,9 @@ import { Side } from './Side'
 import { typography } from './styles'
 import { useIsHost } from './useIsHost'
 import { useAtomValue } from 'jotai'
+import { getHostStep } from './getHostStep'
+import { hostContextAtom } from './hostContextAtom'
+import { jotaiStore } from './jotaiStore'
 import { runHostAction } from './runHostAction'
 import { finalJeopardyAtom } from './finalJeopardyAtom'
 
@@ -19,6 +22,14 @@ export function FinalJeopardy() {
   const advance = () => {
     // Once the responses are in, a click would start over
     if (!isHost || (state.step === 'logo' && state.answer)) return
+    // The button can show the clue before everyone has wagered, but a click
+    // here is too easily a mistake
+    if (
+      state.step === 'category' &&
+      getHostStep(jotaiStore.get(hostContextAtom)).action !== 'advanceFinal'
+    ) {
+      return
+    }
     runHostAction('advanceFinal')
   }
 

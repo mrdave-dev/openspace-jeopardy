@@ -11,6 +11,9 @@ import { isFinalJeopardyMusicPlayingAtom } from './finalJeopardyMusicAtom'
 import { gameAtom } from './gameAtom'
 import type { GameState } from './GameState'
 import { gameStateAtom } from './gameStateAtom'
+import type { GameHistory } from '../../types/GameHistory'
+import { historyAtom } from './historyAtom'
+import { isResponseHiddenAtom } from './isResponseHiddenAtom'
 import { tilesAtoms } from './tilesAtoms'
 import type { TileState } from './TileState'
 import { isTimerExpiredAtom, timerAtom } from './timerAtom'
@@ -32,7 +35,9 @@ export type HostContext = {
   finalJeopardy: FinalJeopardyState
   game: Pick<ClientGame, 'hasFinalJeopardy' | 'rounds'>
   gameState: GameState
+  history: GameHistory
   isMusicPlaying: boolean
+  isResponseHidden: boolean
   isTimerExpired: boolean
   isTimerRunning: boolean
   tiles: TileState[]
@@ -61,7 +66,9 @@ export const hostContextAtom = atom<HostContext>((get) => {
     finalJeopardy: get(finalJeopardyAtom),
     game,
     gameState: get(gameStateAtom),
+    history: get(historyAtom),
     isMusicPlaying: get(isFinalJeopardyMusicPlayingAtom),
+    isResponseHidden: get(isResponseHiddenAtom),
     isTimerExpired: get(isTimerExpiredAtom),
     isTimerRunning: get(timerAtom) > 0,
     tiles: tilesAtoms.flat().map((tileAtom) => get(tileAtom)),

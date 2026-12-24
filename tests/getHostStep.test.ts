@@ -48,7 +48,9 @@ const context = (values: Partial<HostContext> = {}): HostContext => ({
     ],
   },
   gameState: GameState.Jeopardy,
+  history: { redoLabel: null, undoLabel: null },
   isMusicPlaying: false,
+  isResponseHidden: false,
   isTimerExpired: false,
   isTimerRunning: false,
   tiles: tiles('money'),
@@ -143,10 +145,22 @@ describe('next step', () => {
     const high = contestant('High', { question: 'What?', score: 900, wager: 0 })
 
     expect(getHostStep(final({})).action).toBe('advanceFinal')
+
+    // Everyone wagers before the clue, but the host doesn't have to wait
+    const wagering = { ...played, step: 'category' } as const
+    const waiting = getHostStep(final({ finalJeopardy: wagering }))
+    expect(waiting).toMatchObject({ action: null, others: ['advanceFinal'] })
+    expect(waiting.detail).toContain('0 of 2 wagered')
     expect(
-      getHostStep(final({ finalJeopardy: { ...played, step: 'category' } }))
+      getHostStep(final({ contestants: [high, low], finalJeopardy: wagering }))
         .action,
     ).toBe('advanceFinal')
+    // And nobody can be judged yet
+    expect(
+      HOST_ACTIONS.correct.isAvailable(
+        final({ activeContestant: low, finalJeopardy: wagering }),
+      ),
+    ).toBe(false)
     expect(
       getHostStep(final({ finalJeopardy: { ...played, step: 'answer' } }))
         .action,

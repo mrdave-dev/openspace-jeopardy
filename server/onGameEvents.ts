@@ -4,29 +4,40 @@ import { initialTileState } from '../client/src/tilesAtoms'
 import { initialCategoryState } from '../client/src/categoriesAtoms'
 import { GameState } from '../client/src/GameState'
 import { getMaxWager } from '../client/src/getMaxWager'
+import { getTileValue } from '../client/src/getTileValue'
 import { getRoundForGameState } from '../client/src/getRoundForGameState'
 import { isGameState } from '../client/src/isGameState'
 import { FINAL_JEOPARDY_ROUND } from '../client/src/Round'
+import type { Contestant } from './Contestant'
 import type { Server } from './Server'
 import type { ServerGame } from './ServerGame'
 import type { Socket } from './Socket'
+import { addBuzz, canBuzz, cancelBuzzes, getWonReactionMs } from './buzzes'
 import { contestantStore } from './contestantStore'
 import { emitContestantJoined } from './emitContestantJoined'
 import { gameStore } from './gameStore'
 import { emitGames } from './gameSummaries'
+import { getHistory, moveInHistory, startStep } from './gameHistory'
 import { getAnswer } from './getAnswer'
 import { getCategory } from './getCategory'
 import { getPublicGame } from './getPublicGame'
 import { isGameHost } from './isGameHost'
 import { EpisodeError, loadEpisode } from './loadEpisode'
 import { getHostRoom, leaveGames } from './rooms'
+import { getRulings, setRulings } from './rulingStore'
 import { safeOn } from './safeOn'
+import { saveGameRecord } from './saveGameRecord'
 import { sessionStore } from './sessionStore'
 import { spectatorStore } from './spectatorStore'
 
 const MAX_GAME_NAME_LENGTH = 100
 const MAX_GAMES_PER_HOST = 5
 const MAX_QUESTION_LENGTH = 1000
+// For what contestants were still typing when the responses are collected
+const COLLECT_MS = 3000
+
+// When the Final Jeopardy responses of a game were collected
+const collectedAt = new WeakMap<ServerGame, number>()
 
 /*
  * Events that the host's client has already applied are sent with socket.to,
@@ -35,6 +46,15 @@ const MAX_QUESTION_LENGTH = 1000
  */
 export function onGameEvents(socket: Socket, io: Server) {
   const on = safeOn(socket)
+
+  /* A Final Jeopardy wager that the contestant didn't make themselves */
+  const lockWager = (contestant: Contestant, wager: number) => {
+    contestant.wager = wager
+    io.to([getHostRoom(contestant.gameId), contestant.userId]).emit(
+      'setContestantWager',
+      { contestantId: contestant.id, wager },
+    )
+  }
 
   /* The game, if this socket is allowed to run it */
   const getHostedGame = (gameId: string) => {
@@ -60,19 +80,17 @@ export function onGameEvents(socket: Socket, io: Server) {
     io.to(gameId).emit('clearTimer')
   })
 
-  on('contestantBuzzer', ({ contestantId, gameId }) => {
-    console.log('contestantBuzzer', { contestantId, gameId })
+  on('contestantBuzzer', async ({ contestantId, gameId, reactionMs }) => {
+    console.log('contestantBuzzer', { contestantId, gameId, reactionMs })
     const game = gameStore.getById(gameId)
     if (!game) {
       console.error(`Game not found for gameId: ${gameId}`)
       return
     }
     if (getContestant(game, contestantId)?.userId !== socket.data.userId) return
-    if (!getRoundForGameState(game.state) || !hasTile(game, 'answer')) return
-    if (game.activeContestantId) return
-    game.activeContestantId = contestantId
-    io.to(gameId).emit('clearTimer')
-    io.to(gameId).emit('setActiveContestant', { contestantId })
+    if (!Number.isFinite(reactionMs) || reactionMs < 0) return
+    if (!canBuzz(game)) return
+    await addBuzz(io, game, contestantId, reactionMs)
   })
 
   on('getGame', (gameId: string) => {
@@ -155,7 +173,11 @@ export function onGameEvents(socket: Socket, io: Server) {
     if (userRole === 'host') {
       if (!isGameHost(socket, game)) return
       socket.join(getHostRoom(gameId))
-      sendOpenCorrectResponse(socket, game)
+      const correctResponse = getOpenCorrectResponse(game)
+      if (correctResponse !== null) {
+        socket.emit('setCorrectResponse', { correctResponse })
+      }
+      socket.emit('history', getHistory(gameId))
       sendSubmissions(socket, gameId)
       return
     }
@@ -242,11 +264,34 @@ export function onGameEvents(socket: Socket, io: Server) {
     socket.to(gameId).emit('revealTiles')
   })
 
+  on('ruleResponse', ({ contestantId, gameId, isCorrect }) => {
+    const game = getHostedGame(gameId)
+    const contestant = game && getContestant(game, contestantId)
+    if (!contestant || typeof isCorrect !== 'boolean') return
+    if (game.activeContestantId !== contestantId) return
+    const place = getRuledPlace(game, contestant.wager)
+    if (!place) return
+    console.log('ruleResponse', { contestantId, gameId, isCorrect })
+    setRulings(gameId, [
+      ...getRulings(gameId),
+      {
+        ...place,
+        answeredAt: Date.now(),
+        isCorrect,
+        playerId: contestant.userId,
+        reactionMs:
+          place.kind === 'clue' ? getWonReactionMs(gameId, contestantId) : null,
+      },
+    ])
+    saveGameRecord(game)
+  })
+
   on('setActiveContestant', ({ contestantId, gameId }) => {
     const game = getHostedGame(gameId)
     if (!game) return
     console.log('setActiveContestant', { contestantId, gameId })
     if (contestantId !== null && !getContestant(game, contestantId)) return
+    cancelBuzzes(gameId)
     game.activeContestantId = contestantId
     io.to(gameId).emit('setActiveContestant', { contestantId })
   })
@@ -260,10 +305,17 @@ export function onGameEvents(socket: Socket, io: Server) {
     }
     if (typeof question !== 'string') return
     const isOwn = contestant.userId === socket.data.userId
-    const canAnswer = isOwn && game.state === GameState.FinalJeopardy
+    const canAnswer =
+      isOwn &&
+      game.state === GameState.FinalJeopardy &&
+      (game.finalJeopardy.step === 'answer' ||
+        (contestant.wager >= 0 &&
+          Date.now() - (collectedAt.get(game) ?? 0) < COLLECT_MS))
     if (!canAnswer && !isGameHost(socket, game)) return
     console.log('setContestantQuestion', { contestantId, gameId })
     contestant.question = question.slice(0, MAX_QUESTION_LENGTH)
+    // They joined after the wagers
+    if (canAnswer && contestant.wager < 0) lockWager(contestant, 0)
     // Resetting is fine to broadcast to all contestants
     // Setting question should not be broadcast to all contestants
     const room = question === '' ? gameId : getHostRoom(gameId)
@@ -280,6 +332,7 @@ export function onGameEvents(socket: Socket, io: Server) {
     console.log('setContestantScore', { contestantId, gameId, score })
     contestant.score = score
     io.to(gameId).emit('setContestantScore', { contestantId, score })
+    saveGameRecord(game)
   })
 
   on('setContestantWager', ({ contestantId, gameId, wager }) => {
@@ -294,7 +347,9 @@ export function onGameEvents(socket: Socket, io: Server) {
       if (contestant.userId !== socket.data.userId || wager < 0) return
       // A wager replaces the value of a clue, so only when one is asked for
       const canWager =
-        game.state === GameState.FinalJeopardy ||
+        // Not anymore once they can see the clue
+        (game.state === GameState.FinalJeopardy &&
+          game.finalJeopardy.step === 'category') ||
         (game.activeContestantId === contestantId &&
           hasTile(game, 'dailyDouble'))
       if (!canWager) return
@@ -310,6 +365,8 @@ export function onGameEvents(socket: Socket, io: Server) {
       contestantId,
       wager: contestant.wager,
     })
+    // Final Jeopardy is over when the last wager has been scored
+    if (wager < 0) saveGameRecord(game)
   })
 
   on('setFinalJeopardyState', ({ gameId, state: { step } }) => {
@@ -319,6 +376,9 @@ export function onGameEvents(socket: Socket, io: Server) {
     if (!['logo', 'category', 'answer'].includes(step)) return
     // Only the step comes from the host: the rest is in the database
     const state = game.finalJeopardy
+    if (state.step === 'answer' && step === 'logo') {
+      collectedAt.set(game, Date.now())
+    }
     state.step = step
     if (state.step === 'category') {
       const category = getCategory({
@@ -333,6 +393,9 @@ export function onGameEvents(socket: Socket, io: Server) {
       }
     }
     if (state.step === 'answer') {
+      for (const contestant of contestantStore.getByGameId(gameId)) {
+        if (contestant.wager < 0) lockWager(contestant, 0)
+      }
       const answer = getAnswer({
         column: 1,
         episodeId: game.episodeId,
@@ -349,6 +412,7 @@ export function onGameEvents(socket: Socket, io: Server) {
       }
     }
     io.to(gameId).emit('setFinalJeopardyState', { state })
+    saveGameRecord(game)
   })
 
   on('setGameState', ({ gameId, gameState }, callback) => {
@@ -357,10 +421,37 @@ export function onGameEvents(socket: Socket, io: Server) {
     console.log('setGameState', { gameId, gameState })
     if (!isGameState(gameState)) return
     game.state = gameState
+    cancelBuzzes(gameId)
     emitGames(io)
     callback?.()
     socket.to(gameId).emit('setGameState', { gameId, gameState })
   })
+
+  on('startStep', ({ gameId, label }) => {
+    const game = getHostedGame(gameId)
+    if (!game) return
+    startStep(game, label)
+    io.to(getHostRoom(gameId)).emit('history', getHistory(gameId))
+  })
+
+  for (const direction of ['undo', 'redo'] as const) {
+    on(direction, ({ gameId }) => {
+      const game = getHostedGame(gameId)
+      if (!game || !moveInHistory(game, direction)) return
+      cancelBuzzes(gameId)
+      saveGameRecord(game)
+      console.log(direction, { gameId })
+      const hostRoom = getHostRoom(gameId)
+      // Everyone loads the game again
+      io.to(gameId).emit('gameRestored', { gameId, gameState: game.state })
+      io.to(hostRoom).emit('history', getHistory(gameId))
+      const correctResponse = getOpenCorrectResponse(game)
+      if (correctResponse !== null) {
+        io.to(hostRoom).emit('setCorrectResponse', { correctResponse })
+      }
+      emitGames(io)
+    })
+  }
 
   on('setPreviousActiveContestant', ({ contestantId, gameId }) => {
     const game = getHostedGame(gameId)
@@ -421,6 +512,8 @@ export function onGameEvents(socket: Socket, io: Server) {
     }
 
     game.tiles[column][row] = newState
+    if (nextStep === 'blank') saveGameRecord(game)
+    cancelBuzzes(gameId)
 
     if (nextStep === 'answer' && oldState.step !== 'dailyDouble') {
       game.activeContestantId = null
@@ -471,41 +564,57 @@ export function onGameEvents(socket: Socket, io: Server) {
   })
 }
 
-/* For a host who opens or reloads a window while there's a clue open */
-function sendOpenCorrectResponse(socket: Socket, game: ServerGame) {
+/* Which clue a ruling is about, and what it's worth. Null if it's too early */
+function getRuledPlace(game: ServerGame, wager: number) {
   if (game.state === GameState.FinalJeopardy) {
-    if (!game.finalJeopardy.answer) return
-    const answer = getAnswer({
-      column: 1,
-      episodeId: game.episodeId,
-      row: 1,
-      round: FINAL_JEOPARDY_ROUND,
-    })
-    if (answer) {
-      socket.emit('setCorrectResponse', {
-        correctResponse: answer.correctResponse,
-      })
+    const { answer, step } = game.finalJeopardy
+    if (step !== 'logo' || !answer || wager < 0) return null
+    const round = FINAL_JEOPARDY_ROUND
+    return { column: 1, kind: 'final' as const, round, row: 1, value: wager }
+  }
+  const round = getRoundForGameState(game.state)
+  if (!round) return null
+  for (const [column, tiles] of game.tiles.entries()) {
+    const row = tiles.findIndex(({ step }) => step === 'answer')
+    if (row < 0) continue
+    return {
+      column: column + 1,
+      kind: tiles[row].isDailyDouble
+        ? ('dailyDouble' as const)
+        : ('clue' as const),
+      round,
+      row: row + 1,
+      value: wager >= 0 ? wager : getTileValue(game, round, row),
     }
-    return
+  }
+  return null
+}
+
+/* The correct response to what's open now, or null if nothing is */
+function getOpenCorrectResponse(game: ServerGame) {
+  const { episodeId } = game
+  if (game.state === GameState.FinalJeopardy) {
+    if (!game.finalJeopardy.answer) return null
+    const round = FINAL_JEOPARDY_ROUND
+    const answer = getAnswer({ column: 1, episodeId, row: 1, round })
+    return answer?.correctResponse ?? ''
   }
 
+  const round = getRoundForGameState(game.state) ?? 0
   for (const [column, tiles] of game.tiles.entries()) {
-    for (const [row, { step }] of tiles.entries()) {
-      if (step !== 'answer' && step !== 'dailyDouble') continue
-      const answer = getAnswer({
-        column: column + 1,
-        episodeId: game.episodeId,
-        row: row + 1,
-        round: getRoundForGameState(game.state) ?? 0,
-      })
-      if (answer) {
-        socket.emit('setCorrectResponse', {
-          correctResponse: answer.correctResponse,
-        })
-      }
-      return
-    }
+    const row = tiles.findIndex(({ step }) =>
+      ['answer', 'dailyDouble'].includes(step),
+    )
+    if (row < 0) continue
+    const answer = getAnswer({
+      column: column + 1,
+      episodeId,
+      row: row + 1,
+      round,
+    })
+    return answer?.correctResponse ?? ''
   }
+  return null
 }
 
 /*

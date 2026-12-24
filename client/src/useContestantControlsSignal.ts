@@ -4,18 +4,20 @@ import { useIsAnyClueVisible } from './useIsAnyClueVisible'
 import { useContestant } from './useContestant'
 import { useIsHostTimerActive } from './useIsHostTimerActive'
 
-/* Whether it's this contestant's turn, and if not, whether they can buzz in */
-export function useContestantControlsSignal() {
+export type ContestantControlsSignal = 'active' | 'open' | 'taken' | 'waiting'
+
+/*
+ * Whether it's this contestant's turn (active) or someone else's (taken), and
+ * if it's nobody's, whether they can buzz in
+ */
+export function useContestantControlsSignal(): ContestantControlsSignal {
   const contestant = useContestant()
   const activeContestantId = useAtomValue(activeContestantAtom)
   const isAnyClueVisible = useIsAnyClueVisible()
   const isHostTimerActive = useIsHostTimerActive()
 
-  const contestantId = contestant?.contestant.id
-  const isActive = activeContestantId === contestantId
-
-  if (isActive) return 'active'
-  const isOpen =
-    activeContestantId === null && isAnyClueVisible && isHostTimerActive
-  return isOpen ? 'open' : 'waiting'
+  if (activeContestantId !== null) {
+    return activeContestantId === contestant?.contestant.id ? 'active' : 'taken'
+  }
+  return isAnyClueVisible && isHostTimerActive ? 'open' : 'waiting'
 }

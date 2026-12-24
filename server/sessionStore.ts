@@ -1,4 +1,6 @@
 import type { Session } from './Session'
+import { getNameKey } from './getValidUsername'
+import { findPlayer } from './playerStore'
 import { randomId } from './randomId'
 
 const MAX_BROWSER_IDS = 20
@@ -12,17 +14,19 @@ export const sessionStore = {
   indexByUsername: new Map<string, string>(),
 
   new(username: string): Session {
+    // Someone who has played before has their record, and its id
+    const player = findPlayer(username)
     const session: Session = {
       browserIds: [],
       isConnected: false,
       lastSeenAt: Date.now(),
       sessionId: randomId(),
-      userId: randomId(),
-      username,
+      userId: player?.id ?? randomId(),
+      username: player?.name ?? username,
     }
     this.sessionMap.set(session.sessionId, session)
     this.indexByUserId.set(session.userId, session.sessionId)
-    this.indexByUsername.set(username, session.sessionId)
+    this.indexByUsername.set(getNameKey(username), session.sessionId)
     return session
   },
 
@@ -36,7 +40,7 @@ export const sessionStore = {
   },
 
   getByUsername(username: string) {
-    const id = this.indexByUsername.get(username)
+    const id = this.indexByUsername.get(getNameKey(username))
     const session = id ? this.sessionMap.get(id) : null
     return session || null
   },
@@ -65,7 +69,7 @@ export const sessionStore = {
   delete(session: Session) {
     this.sessionMap.delete(session.sessionId)
     this.indexByUserId.delete(session.userId)
-    this.indexByUsername.delete(session.username)
+    this.indexByUsername.delete(getNameKey(session.username))
     for (const browserId of session.browserIds) {
       this.deleteBrowserId(session, browserId)
     }

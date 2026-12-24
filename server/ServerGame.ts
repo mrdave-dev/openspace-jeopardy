@@ -13,6 +13,9 @@ export type ServerGame = {
   id: string
   hostUserId: string
   name: string
+  // Changes when it's restarted with another episode, unlike the id
+  recordId: string
+  startedAt: number
   previousActiveContestantId: string | null
   rounds: GameRound[]
   state: GameState
